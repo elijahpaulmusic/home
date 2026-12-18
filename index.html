@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Shopping">
+<meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>Shopping</title>
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --ink:#000; --muted:#8a8a8e; --sep:#e3e3e8; --fill:#eeeef0;
+  --accent:#ff9500; --accent-soft:rgba(255,149,0,.14); --danger:#ff3b30; --tab:rgba(249,249,249,.94);
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#000; --card:#1c1c1e; --ink:#fff; --muted:#8e8e93; --sep:#38383a; --fill:#2c2c2e; --accent-soft:rgba(255,149,0,.2); --tab:rgba(22,22,24,.94); }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.35 var(--font)}
+body{padding-top:env(safe-area-inset-top);min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:640px;margin:0 auto;padding:0 16px calc(96px + env(safe-area-inset-bottom))}
+
+/* header */
+.top{display:flex;align-items:flex-end;gap:8px;padding:14px 0 10px}
+.top h1{flex:1;margin:0;font-size:34px;font-weight:700;letter-spacing:.3px;color:var(--accent)}
+.hbtn{border:0;background:var(--fill);color:var(--accent);width:36px;height:36px;border-radius:50%;font-size:20px;display:grid;place-items:center;flex:none}
+.sub{color:var(--muted);font-size:14px;margin:-6px 0 12px}
+
+/* add bar */
+.addbar{display:flex;gap:8px;margin-bottom:14px;position:sticky;top:env(safe-area-inset-top);z-index:4;background:var(--bg);padding:6px 0}
+.addbar input{flex:1;min-width:0;border:0;background:var(--card);border-radius:12px;padding:11px 14px;font-size:17px;outline:none}
+.addbar input:focus{box-shadow:0 0 0 2px var(--accent)}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;background:var(--fill);color:var(--ink);font-size:16px}
+.btn.primary{background:var(--accent);color:#fff}
+.btn.danger{color:var(--danger)}
+.btn.block{width:100%;display:block}
+.btn:disabled{opacity:.4}
+.btn.small{padding:7px 12px;font-size:15px;border-radius:10px}
+
+/* list */
+.section{margin-bottom:18px}
+.section h2{margin:0 0 6px 4px;font-size:15px;font-weight:700;color:var(--accent);display:flex;gap:6px;align-items:baseline}
+.section h2 .n{color:var(--muted);font-weight:500;font-size:13px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:48px;border-bottom:.5px solid var(--sep)}
+.row:last-child{border-bottom:0}
+.circle{flex:none;width:24px;height:24px;border-radius:50%;border:1.6px solid #c7c7cc;background:transparent;padding:0;display:grid;place-items:center}
+.circle::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--accent);transform:scale(0);transition:transform .15s}
+.row.done .circle{border-color:var(--accent)}
+.row.done .circle::after{transform:scale(1)}
+.row .name{flex:1;min-width:0;padding:12px 0;overflow-wrap:anywhere}
+.row.done .name{color:var(--muted)}
+.amt{flex:none;-webkit-appearance:none;appearance:none;border:0;background:var(--fill);border-radius:8px;padding:5px 10px;font-size:16px;color:var(--accent);font-weight:600;text-align:center;min-width:56px}
+.row.done .amt{color:var(--muted);background:transparent}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+
+/* week */
+.hint{color:var(--muted);font-size:14px;margin:2px 4px 8px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -16px 6px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:0;background:var(--card);border-radius:18px;padding:8px 14px;font-size:15px;font-weight:500;white-space:nowrap}
+.chip.sel{background:var(--accent);color:#fff}
+.day{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:10px;border:2px solid transparent;transition:border-color .12s}
+.placing .day{border-color:var(--accent-soft)}
+.day-h{display:flex;align-items:baseline;gap:8px;font-weight:700}
+.day-h .n{color:var(--muted);font-weight:400;font-size:13px}
+.meals{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.meal{display:flex;align-items:center;gap:2px;background:var(--fill);border-radius:10px;padding:6px 4px 6px 11px;font-size:15px;border:0}
+.meal.sel{background:var(--accent);color:#fff}
+.meal .x{border:0;background:transparent;color:inherit;opacity:.6;font-size:17px;padding:0 6px;line-height:1}
+.day .none{color:var(--muted);font-size:14px;margin-top:6px}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+
+/* recipes */
+.search{width:100%;border:0;background:var(--fill);border-radius:10px;padding:9px 12px;font-size:16px;margin-bottom:12px;outline:none}
+.rrow{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:.5px solid var(--sep)}
+.rrow:last-child{border-bottom:0}
+.rrow .rb{flex:1;min-width:0}
+.rrow .rt{font-weight:600}
+.rrow .rm{color:var(--muted);font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* tab bar */
+.tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--tab);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-top:.5px solid var(--sep);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+.tabbar button{flex:1;max-width:200px;border:0;background:transparent;color:var(--muted);padding:7px 0 5px;font-size:11px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:2px}
+.tabbar button.on{color:var(--accent)}
+.tabbar svg{width:26px;height:26px}
+
+/* sheets */
+dialog{border:0;padding:0;margin:auto auto 0;width:100%;max-width:640px;max-height:92vh;border-radius:14px 14px 0 0;background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.sheet{display:flex;flex-direction:column;max-height:92vh}
+.sh-head{display:flex;align-items:center;padding:14px 16px 8px;gap:8px}
+.sh-head h3{flex:1;margin:0;font-size:18px;text-align:center}
+.sh-head button{border:0;background:transparent;color:var(--accent);font-size:17px;min-width:64px;padding:4px}
+.sh-head button.l{text-align:left}
+.sh-head button.r{text-align:right;font-weight:600}
+.sh-body{padding:6px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto}
+.field{background:var(--card);border-radius:12px;margin-bottom:14px;overflow:hidden}
+.field label{display:block;font-size:13px;color:var(--muted);padding:9px 14px 0}
+.field input,.field select,.field textarea{display:block;width:100%;border:0;background:transparent;padding:4px 14px 11px;font-size:17px;outline:none;-webkit-appearance:none;appearance:none}
+.field textarea{min-height:200px;resize:vertical;font-size:16px;line-height:1.5}
+.cap{font-size:13px;color:var(--muted);margin:-8px 4px 14px}
+.pv{display:flex;gap:10px;padding:8px 14px;border-bottom:.5px solid var(--sep);font-size:15px}
+.pv:last-child{border-bottom:0}
+.pv .pn{flex:1}
+.pv .pc{color:var(--muted);font-size:13px;display:block}
+.pv .pa{color:var(--accent);font-weight:600;white-space:nowrap}
+.corder .row{min-height:44px}
+.corder .name{padding:10px 0}
+.mv{border:0;background:var(--fill);border-radius:8px;width:34px;height:30px;font-size:15px;color:var(--ink)}
+.mv:disabled{opacity:.3}
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:12px 14px}
+.toggle input{width:22px;height:22px;accent-color:var(--accent)}
+.ver{color:var(--muted);font-size:12px;text-align:center;margin-top:10px}
+
+#toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:rgba(40,40,42,.95);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:88vw;text-align:center}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- LIST -->
+  <section id="tab-list">
+    <div class="top"><h1>Shopping</h1><button class="hbtn" id="settingsBtn" aria-label="Settings">⋯</button></div>
+    <form class="addbar" id="addForm" autocomplete="off">
+      <input id="addInput" list="itemNames" placeholder="Add item… e.g. milk, 500g mince" enterkeyhint="done">
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+    <datalist id="itemNames"></datalist>
+    <div id="listBody"></div>
+  </section>
+
+  <!-- WEEK -->
+  <section id="tab-week" hidden>
+    <div class="top"><h1>This Week</h1></div>
+    <div class="hint" id="weekHint">Tap a recipe, then tap a day.</div>
+    <div class="chips" id="recipeChips"></div>
+    <div id="days"></div>
+    <div class="actions">
+      <button class="btn primary block" id="weekToList">Add week to shopping list</button>
+      <button class="btn block danger" id="clearWeek">Clear week</button>
+    </div>
+  </section>
+
+  <!-- RECIPES -->
+  <section id="tab-recipes" hidden>
+    <div class="top"><h1>Recipes</h1><button class="hbtn" id="newRecipeBtn" aria-label="New recipe">+</button></div>
+    <input class="search" id="recipeSearch" type="search" placeholder="Search">
+    <div id="recipeBody"></div>
+    <div class="actions">
+      <button class="btn block" id="importBtn">Import recipes (paste or .txt)</button>
+    </div>
+  </section>
+</div>
+
+<nav class="tabbar">
+  <button data-tab="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>List</button>
+  <button data-tab="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</button>
+  <button data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8.5h6"/></svg>Recipes</button>
+</nav>
+
+<!-- Item editor -->
+<dialog id="itemDlg"><form class="sheet" id="itemForm" method="dialog">
+  <div class="sh-head"><button type="button" class="l" data-close>Cancel</button><h3>Item</h3><button class="r" type="submit">Save</button></div>
+  <div class="sh-body">
+    <div class="field"><label>Name</label><input id="iName" required></div>
+    <div class="field"><label>Category</label><select id="iCat"></select></div>
+    <div class="cap">Changing the category teaches the app where this item goes next time.</div>
+    <div class="field"><label>Amount type</label><select id="iType">
+      <option value="count">Number (1–24)</option><option value="g">Weight (g / kg)</option><option value="ml">Volume (ml / l)</option><option value="none">No amount</option>
+    </select></div>
+    <button type="button" class="btn block danger" id="iDelete">Delete item</button>
+  </div>
+</form></dialog>
+
+<!-- Recipe editor -->
+<dialog id="recipeDlg"><form class="sheet" id="recipeForm" method="dialog">
+  <div class="sh-head"><button type="button" class="l" data-close>Cancel</button><h3 id="rHead">New Recipe</h3><button class="r" type="submit">Save</button></div>
+  <div class="sh-body">
+    <div class="field"><label>Dish name</label><input id="rTitle" required placeholder="e.g. Spaghetti Bolognese"></div>
+    <div class="field"><label>Ingredients — one per line</label><textarea id="rIngr" placeholder="500g beef mince&#10;1 onion&#10;2 cloves garlic&#10;1 x 400g tin chopped tomatoes&#10;1 tsp dried oregano"></textarea></div>
+    <div class="cap">How each line will appear on your shopping list:</div>
+    <div class="field" id="rPreview"></div>
+    <div class="actions">
+      <button type="button" class="btn block" id="rToList">Add this recipe to shopping list</button>
+      <button type="button" class="btn block danger" id="rDelete">Delete recipe</button>
+    </div>
+  </div>
+</form></dialog>
+
+<!-- Import -->
+<dialog id="importDlg"><div class="sheet">
+  <div class="sh-head"><button type="button" class="l" data-close>Cancel</button><h3>Import Recipes</h3><button class="r" id="doImport">Import</button></div>
+  <div class="sh-body">
+    <div class="cap" style="margin-top:0">Start each recipe with a line beginning <b>#</b> followed by the dish name, then one ingredient per line. A recipe with the same name as an existing one replaces it. The “Back up recipes” file from the desktop planner works here too.</div>
+    <div class="field"><label>Paste recipes</label><textarea id="importText" style="min-height:260px" placeholder="# Chicken Fajitas&#10;4 chicken breasts&#10;2 peppers&#10;8 tortillas&#10;&#10;# Veggie Chilli&#10;2 x 400g tins kidney beans&#10;1 onion"></textarea></div>
+    <div class="field"><label>…or choose a .txt file</label><input type="file" id="importFile" accept=".txt,.md,text/plain"></div>
+  </div>
+</div></dialog>
+
+<!-- Settings -->
+<dialog id="settingsDlg"><div class="sheet">
+  <div class="sh-head"><span style="min-width:64px"></span><h3>Settings</h3><button class="r" data-close>Done</button></div>
+  <div class="sh-body">
+    <div class="field"><div class="toggle"><span>Hide checked items</span><input type="checkbox" id="optHide"></div></div>
+    <div class="cap">Category order (match your supermarket’s layout)</div>
+    <div class="card corder" id="catOrder" style="margin-bottom:14px"></div>
+    <div class="actions">
+      <button class="btn block" id="backupBtn">Back up everything</button>
+      <button class="btn block" id="restoreBtn">Restore from backup…</button>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+      <button class="btn block" id="uncheckAll">Mark all items as needed</button>
+      <button class="btn block danger" id="forgetLearned">Forget learned categories</button>
+    </div>
+    <div class="ver" id="ver"></div>
+  </div>
+</div></dialog>
+
+<div id="toast"></div>
+
+<script>
+const APP_VERSION = '1.0';
+
+/* ================= Categories ================= */
+const HERBS = 'Herbs & Spices', OTHER = 'Other';
+const DEFAULT_CATS = ['Fruit & Veg','Deli','Meat','Seafood','Bread & Cereals','Dairy, Eggs & Cheese','Baking Ingredients',HERBS,
+  'Sauces & Condiments','Oils & Dressings','Tinned Foods & Soups','Pasta, Rice & Beans','Frozen Foods','Tea & Coffee','Snacks & Sweets',
+  'Household Essentials','Health & Personal Care','Baby Care','Pet Care','Drinks','Wine, Beer & Spirits',OTHER];
+
+const DICT_SRC = {
+ 'Fruit & Veg':'onion|red onion|white onion|spring onion|shallot|garlic|garlic bulb|ginger|fresh ginger|potato|new potato|baby potato|maris piper|sweet potato|carrot|tomato|cherry tomato|vine tomato|salad tomato|cucumber|lettuce|iceberg lettuce|little gem|romaine|spinach|baby spinach|rocket|watercress|kale|cabbage|red cabbage|savoy cabbage|broccoli|tenderstem|tenderstem broccoli|cauliflower|courgette|zucchini|aubergine|pepper|bell pepper|red pepper|green pepper|yellow pepper|orange pepper|chilli|red chilli|green chilli|bird eye chilli|scotch bonnet|jalapeno|mushroom|chestnut mushroom|button mushroom|portobello mushroom|leek|celery|celeriac|pak choi|bok choy|beansprout|bean sprout|sprout|brussels sprout|asparagus|green bean|fine bean|runner bean|broad bean|mangetout|sugar snap|sugar snap pea|avocado|lemon|lime|orange|satsuma|clementine|apple|banana|grape|strawberry|raspberry|blueberry|blackberry|berry|pear|mango|pineapple|melon|watermelon|kiwi|peach|nectarine|plum|cherry|pomegranate|grapefruit|parsnip|swede|turnip|beetroot|radish|butternut|butternut squash|pumpkin|salad|salad leaf|mixed salad|bagged salad|corn on the cob|fennel|artichoke|okra|rhubarb|fig|lemon juice|lime juice|lemon zest|lime zest',
+ 'Deli':'ham|honey roast ham|cooked ham|salami|chorizo|prosciutto|parma ham|serrano ham|pastrami|pepperoni|hummus|houmous|olive|green olive|black olive|kalamata olive|coleslaw|pate|quiche|scotch egg|pork pie|sausage roll|sushi|antipasti|sundried tomato|sun dried tomato|falafel|cooked chicken|roast chicken|fresh pasta',
+ 'Meat':'meat|chicken|chicken breast|chicken thigh|chicken drumstick|chicken leg|chicken wing|whole chicken|beef|beef mince|mince|minced beef|steak|sirloin|sirloin steak|rump steak|ribeye|stewing steak|braising steak|diced beef|beef brisket|brisket|pork|pork chop|pork loin|pork belly|pork shoulder|pork mince|pulled pork|lamb|lamb mince|lamb chop|lamb shoulder|leg of lamb|bacon|smoked bacon|streaky bacon|back bacon|lardon|pancetta|sausage|pork sausage|chipolata|gammon|turkey|turkey mince|turkey breast|duck|duck breast|burger|beef burger|meatball|venison|liver|rib|spare rib|chicken fillet',
+ 'Seafood':'fish|salmon|salmon fillet|smoked salmon|cod|cod fillet|haddock|smoked haddock|prawn|king prawn|tiger prawn|shrimp|tuna steak|tuna|mackerel|smoked mackerel|sea bass|seabass|sea bream|trout|sardine|anchovy|scallop|mussel|clam|squid|calamari|crab|lobster|basa|pollock|hake|plaice|monkfish|fish pie mix|kipper|white fish|fish fillet',
+ 'Bread & Cereals':'bread|loaf|white bread|brown bread|wholemeal bread|seeded bread|sourdough|baguette|ciabatta|roll|bread roll|bun|burger bun|brioche|brioche bun|hot dog roll|bagel|wrap|tortilla|tortilla wrap|pitta|pitta bread|naan|naan bread|flatbread|crumpet|english muffin|croissant|pain au chocolat|cereal|granola|porridge|porridge oat|oat|rolled oat|muesli|cornflake|weetabix|shreddies|cheerios|rice krispies|bran flakes|jam|strawberry jam|marmalade|peanut butter|marmite|nutella|chocolate spread|breadcrumb|panko|panko breadcrumb|taco shell',
+ 'Dairy, Eggs & Cheese':'milk|semi skimmed milk|whole milk|skimmed milk|oat milk|almond milk|soya milk|soy milk|coconut drink|butter|unsalted butter|salted butter|margarine|spread|cheese|cheddar|mature cheddar|grated cheese|mozzarella|parmesan|grana padano|pecorino|feta|halloumi|brie|camembert|goat cheese|goats cheese|stilton|blue cheese|gruyere|red leicester|emmental|manchego|paneer|cream cheese|philadelphia|ricotta|mascarpone|cottage cheese|cream|double cream|single cream|whipping cream|clotted cream|soured cream|sour cream|creme fraiche|yoghurt|yogurt|greek yoghurt|greek yogurt|natural yoghurt|natural yogurt|egg|free range egg|large egg|custard|quark|skyr|kefir|buttermilk',
+ 'Baking Ingredients':'flour|plain flour|self raising flour|strong flour|bread flour|wholemeal flour|cornflour|sugar|caster sugar|granulated sugar|icing sugar|brown sugar|light brown sugar|dark brown sugar|demerara|demerara sugar|muscovado|muscovado sugar|baking powder|bicarbonate of soda|bicarbonate|baking soda|yeast|dried yeast|fast action yeast|vanilla|vanilla extract|vanilla essence|vanilla pod|cocoa|cocoa powder|chocolate chip|cooking chocolate|golden syrup|treacle|black treacle|ground almond|flaked almond|desiccated coconut|raisin|sultana|currant|dried fruit|mixed peel|glace cherry|date|medjool date|dried apricot|food colouring|sprinkle|gelatine|condensed milk|evaporated milk|pastry|puff pastry|shortcrust pastry|filo pastry|ready rolled pastry|baking paper|cake case|marzipan|icing|caramel',
+ 'Herbs & Spices':'herb|fresh herb|thyme|rosemary|basil|oregano|parsley|flat leaf parsley|curly parsley|coriander|mint|dill|sage|bay leaf|bay leaves|chive|tarragon|lemongrass|lemon grass|marjoram|kaffir lime leaf|lime leaf|curry leaf|cumin|ground cumin|cumin seed|paprika|smoked paprika|sweet paprika|turmeric|cinnamon|cinnamon stick|ground cinnamon|nutmeg|clove|ground clove|garam masala|curry powder|chilli powder|chili powder|hot chilli powder|chilli flake|chili flake|red chilli flake|crushed chilli|cayenne|cayenne pepper|black pepper|white pepper|ground pepper|peppercorn|black peppercorn|salt and pepper|salt|sea salt|table salt|rock salt|flaky salt|mixed herb|dried herb|herbes de provence|italian seasoning|mixed spice|five spice|chinese five spice|star anise|cardamom|cardamom pod|fennel seed|mustard seed|coriander seed|ground coriander|fenugreek|allspice|saffron|sumac|zaatar|za atar|ras el hanout|onion powder|garlic powder|garlic granule|ginger powder|ground ginger|celery salt|cajun seasoning|fajita seasoning|jerk seasoning|seasoning|spice|dried oregano|dried thyme|dried basil|dried parsley|sesame seed|poppy seed|nigella seed|caraway seed|vanilla salt|msg',
+ 'Sauces & Condiments':'sauce|ketchup|tomato ketchup|mayonnaise|mayo|mustard|dijon mustard|wholegrain mustard|english mustard|soy sauce|dark soy sauce|light soy sauce|worcestershire sauce|sweet chilli sauce|hot sauce|sriracha|tabasco|bbq sauce|barbecue sauce|brown sauce|pesto|green pesto|red pesto|tomato puree|tomato paste|curry paste|red curry paste|green curry paste|thai curry paste|tikka paste|korma paste|fish sauce|oyster sauce|hoisin|hoisin sauce|teriyaki|teriyaki sauce|gravy|gravy granule|mint sauce|horseradish|cranberry sauce|apple sauce|chutney|mango chutney|pickle|branston|relish|salsa|tahini|harissa|miso|miso paste|gochujang|honey|maple syrup|agave|pasta sauce|stir fry sauce|enchilada sauce|caper|gherkin|pickled onion|chipotle paste|sambal|marmite',
+ 'Oils & Dressings':'oil|olive oil|extra virgin olive oil|light olive oil|vegetable oil|sunflower oil|rapeseed oil|sesame oil|toasted sesame oil|coconut oil|groundnut oil|chilli oil|cooking spray|frylight|vinegar|balsamic|balsamic vinegar|balsamic glaze|white wine vinegar|red wine vinegar|cider vinegar|apple cider vinegar|rice vinegar|rice wine vinegar|malt vinegar|sherry vinegar|dressing|salad dressing|caesar dressing|vinaigrette|ranch dressing',
+ 'Tinned Foods & Soups':'tin|chopped tomato|tinned tomato|canned tomato|plum tomato|passata|coconut milk|light coconut milk|coconut cream|baked bean|soup|tomato soup|stock|stock cube|stock pot|chicken stock|beef stock|vegetable stock|veg stock|fish stock|chicken stock cube|beef stock cube|vegetable stock cube|bouillon|tinned tuna|tuna chunk|sweetcorn|tinned sweetcorn|tinned fruit|spaghetti hoop|tinned peach|jackfruit|water chestnut|bamboo shoot',
+ 'Pasta, Rice & Beans':'pasta|spaghetti|penne|fusilli|rigatoni|tagliatelle|linguine|pappardelle|farfalle|macaroni|conchiglie|orzo|lasagne|lasagne sheet|cannelloni|tortellini|ravioli|gnocchi|noodle|egg noodle|rice noodle|udon|udon noodle|ramen|soba|rice|basmati|basmati rice|long grain rice|jasmine rice|brown rice|wild rice|arborio|arborio rice|risotto rice|paella rice|sushi rice|microwave rice|pilau rice|couscous|giant couscous|quinoa|bulgur|bulgur wheat|pearl barley|freekeh|lentil|red lentil|green lentil|puy lentil|chickpea|bean|kidney bean|red kidney bean|black bean|butter bean|cannellini bean|haricot bean|pinto bean|borlotti bean|refried bean|edamame bean|split pea|polenta',
+ 'Frozen Foods':'ice cream|ice|ice cube|ice lolly|pea|garden pea|petit pois|frozen pea|oven chip|chip|fries|fish finger|hash brown|potato waffle|yorkshire pudding|pizza|sorbet|edamame|frozen berry|frozen veg|frozen vegetable|frozen spinach|frozen prawn|chicken nugget|potato wedge',
+ 'Tea & Coffee':'tea|tea bag|teabag|green tea|herbal tea|peppermint tea|earl grey|chai|coffee|instant coffee|ground coffee|coffee bean|coffee pod|nespresso pod|hot chocolate|decaf|decaf coffee',
+ 'Snacks & Sweets':'crisp|chocolate|dark chocolate|milk chocolate|chocolate bar|biscuit|digestive|cookie|sweet|cracker|rice cake|oatcake|popcorn|nut|mixed nut|peanut|cashew|almond|walnut|pecan|pistachio|hazelnut|pretzel|cereal bar|protein bar|snack bar|flapjack|cake|haribo|jelly bean|chewing gum|tortilla chip|nachos|dip|breadstick|mint sweet',
+ 'Household Essentials':'toilet roll|toilet paper|loo roll|kitchen roll|kitchen towel|paper towel|washing up liquid|dishwasher tablet|rinse aid|bin bag|bin liner|foil|tin foil|aluminium foil|cling film|sandwich bag|freezer bag|bleach|detergent|washing powder|washing liquid|laundry|laundry capsule|laundry liquid|fabric softener|fabric conditioner|sponge|scourer|cleaning spray|surface spray|multi surface spray|disinfectant|antibacterial spray|battery|light bulb|bulb|tissue|candle|match|air freshener|cloth|rubber glove|glove|kitchen cleaner|bathroom cleaner|toilet cleaner|limescale remover',
+ 'Health & Personal Care':'shampoo|conditioner|toothpaste|toothbrush|mouthwash|floss|deodorant|shower gel|body wash|soap|hand soap|hand wash|razor|razor blade|shaving foam|shaving gel|paracetamol|ibuprofen|plaster|vitamin|multivitamin|vitamin d|moisturiser|body lotion|sun cream|suncream|sunscreen|lip balm|cotton pad|cotton bud|cotton wool|contact lens solution|sanitary towel|tampon|hand sanitiser|face wash|hair gel|painkiller|antihistamine|lemsip|throat lozenge|cold and flu|dry shampoo',
+ 'Baby Care':'nappy|nappies|baby wipe|wipe|wet wipe|baby food|baby milk|formula|baby formula|baby shampoo|baby bath|nappy bag|nappy cream|baby lotion|teething gel|rusk|baby snack',
+ 'Pet Care':'cat food|dog food|cat litter|litter|pet food|cat treat|dog treat|felix|whiskas|pedigree|dreamies|bird seed|fish food|poo bag|dog poo bag|dog chew|wet cat food|dry cat food',
+ 'Drinks':'water|sparkling water|still water|mineral water|juice|orange juice|apple juice|cranberry juice|pineapple juice|tomato juice|squash|orange squash|cordial|elderflower cordial|cola|coke|diet coke|coke zero|pepsi|lemonade|tonic|tonic water|soda|soda water|ginger beer|ginger ale|energy drink|smoothie|fizzy drink|iced tea|milkshake|kombucha|sports drink',
+ 'Wine, Beer & Spirits':'wine|red wine|white wine|rose|rose wine|prosecco|champagne|cava|beer|lager|ale|ipa|stout|cider|gin|vodka|rum|whisky|whiskey|brandy|tequila|port|sherry|vermouth|liqueur|baileys|pimms|aperol|cooking wine|mirin|shaoxing wine|sake|marsala',
+};
+
+/* ================= Parsing ================= */
+const UNIT_DEFS = {
+  g:{fam:'mass',f:1,aliases:['g','gram','grams','gr','grm','gms']},
+  kg:{fam:'mass',f:1000,aliases:['kg','kgs','kilo','kilos','kilogram','kilograms']},
+  oz:{fam:'mass',f:28.35,aliases:['oz','ounce','ounces']},
+  lb:{fam:'mass',f:453.6,aliases:['lb','lbs','pound','pounds']},
+  ml:{fam:'vol',f:1,aliases:['ml','mls','millilitre','millilitres','milliliter','milliliters']},
+  cl:{fam:'vol',f:10,aliases:['cl','centilitre','centilitres']},
+  l:{fam:'vol',f:1000,aliases:['l','litre','litres','liter','liters','ltr','ltrs']},
+  tsp:{fam:'vol',f:5,aliases:['tsp','tsps','teaspoon','teaspoons']},
+  tbsp:{fam:'vol',f:15,aliases:['tbsp','tbsps','tbs','tbl','tablespoon','tablespoons']},
+  cup:{fam:'vol',f:240,aliases:['cup','cups']},
+  pint:{fam:'vol',f:568,aliases:['pint','pints','pt']},
+  clove:{aliases:['clove','cloves']}, tin:{aliases:['tin','tins']}, can:{aliases:['can','cans']},
+  jar:{aliases:['jar','jars']}, pack:{aliases:['pack','packs','packet','packets','pkt']}, bag:{aliases:['bag','bags']},
+  bottle:{aliases:['bottle','bottles']}, carton:{aliases:['carton','cartons']}, pot:{aliases:['pot','pots','tub','tubs']},
+  bunch:{aliases:['bunch','bunches']}, head:{aliases:['head','heads']}, stick:{aliases:['stick','sticks','stalk','stalks']},
+  sprig:{aliases:['sprig','sprigs']}, slice:{aliases:['slice','slices']}, rasher:{aliases:['rasher','rashers']},
+  fillet:{aliases:['fillet','fillets']}, sheet:{aliases:['sheet','sheets']}, ball:{aliases:['ball','balls']},
+  knob:{aliases:['knob','knobs']}, pinch:{aliases:['pinch','pinches']}, handful:{aliases:['handful','handfuls']},
+  dash:{aliases:['dash','dashes']}, splash:{aliases:['splash','splashes']},
+};
+// units that mean "buy N of these"; other small portions (clove, pinch, rasher…) give no amount
+const BUY_UNITS = new Set(['tin','can','jar','pack','bag','bottle','carton','pot','bunch','head','stick','fillet','ball']);
+const UNIT_ALIAS = {};
+for (const [k,d] of Object.entries(UNIT_DEFS)) d.aliases.forEach(a => UNIT_ALIAS[a] = k);
+const unitOf = t => t ? UNIT_ALIAS[t.toLowerCase().replace(/\.$/,'')] || null : null;
+
+const FRACCH = {'½':'1/2','⅓':'1/3','⅔':'2/3','¼':'1/4','¾':'3/4','⅛':'1/8','⅕':'1/5'};
+const QTY = '(\\d+\\s+\\d+\\/\\d+|\\d+\\/\\d+|\\d+(?:\\.\\d+)?|\\.\\d+)';
+const RANGE = QTY + '(?:\\s*(?:-|–|to)\\s*' + QTY + ')?';
+const LEAD_RE = new RegExp('^(?:(an?|one)\\s+|' + RANGE + '\\s*)(.*)$', 'i');
+const TRAIL_RE = new RegExp('^(.*?[^\\s,:–-])[\\s,:–-]+(?:[x×]\\s*)?' + RANGE + '\\s*([a-zA-Z]+)?\\.?$', 'i');
+const SIZE_WORDS = /^(?:large|medium|small|big|extra[- ]large|xl)\s+/i;
+const CONTAINER_RE = /^(tins?|cans?|packs?|packets?|jars?|bags?|bottles?|cartons?|pots?|tubs?)\s+(?:of\s+)?/i;
+
+function toNum(s){
+  s = s.trim();
+  if (!s.includes('/')) return parseFloat(s);
+  let t = 0;
+  for (const p of s.split(/\s+/)) { if (p.includes('/')) { const [a,b] = p.split('/'); t += (+a)/(+b); } else t += +p; }
+  return t;
+}
+const rangeVal = (a,b) => b != null ? Math.max(toNum(a), toNum(b)) : toNum(a);
+
+function parseIngredient(raw){
+  let s = String(raw).trim().replace(/^[-*•·]\s*/,'').replace(/^\[[ x]?\]\s*/i,'');
+  if (!s) return null;
+  s = s.replace(/(\d)?\s?([½⅓⅔¼¾⅛⅕])/g, (m,d,f) => (d ? d+' ' : '') + FRACCH[f]);
+  s = s.replace(/\([^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+  let qty = null, unit = null, mult = null, name = s, m;
+  if ((m = s.match(/^(\d+)\s*[x×]\s+(.*)$/i)) || (m = s.match(/^(\d+)\s*[x×](\d.*)$/i))) { mult = +m[1]; s = m[2]; }
+  if ((m = s.match(LEAD_RE))) {
+    qty = m[1] ? 1 : rangeVal(m[2], m[3]);
+    let rest = m[4];
+    const um = rest.match(/^([a-zA-Z]+)\.?(?:\s+|$)(.*)$/);
+    if (um && unitOf(um[1])) { unit = unitOf(um[1]); rest = um[2]; }
+    name = rest;
+  } else name = s;
+  name = name.replace(/^of\s+/i,'');
+  if (mult != null) {
+    const cm = name.match(CONTAINER_RE);
+    if (cm && unit && UNIT_DEFS[unit].fam) { unit = unitOf(cm[1]); qty = mult; name = name.slice(cm[0].length); } // "2 x 400g tins" → 2 tins
+    else qty = qty == null ? mult : qty * mult;
+  } else if (unit && UNIT_DEFS[unit].fam) name = name.replace(CONTAINER_RE,'');
+  if (qty == null && (m = name.match(TRAIL_RE))) {
+    const u = m[4] ? unitOf(m[4]) : null;
+    if (!m[4] || u) { name = m[1]; qty = rangeVal(m[2], m[3]); unit = u; }
+  }
+  name = name.split(',')[0].toLowerCase().replace(SIZE_WORDS,'').replace(/^of\s+/,'')
+             .replace(/\s+/g,' ').replace(/^[\s.;:–-]+|[\s.;:–-]+$/g,'');
+  if (!unit && qty != null) {
+    const parts = name.split(' ');
+    if (parts.length > 1) { const u = unitOf(parts[parts.length-1]); if (u && !UNIT_DEFS[u].fam) { unit = u; parts.pop(); name = parts.join(' '); } }
+  }
+  if (!name) name = s.toLowerCase();
+  return { qty, unit, name };
+}
+
+function singular(w){
+  if (w.length < 4 || /(ss|us|is)$/.test(w)) return w;
+  if (/ies$/.test(w)) return w.slice(0,-3)+'y';
+  if (/oes$/.test(w)) return w.slice(0,-2);
+  if (/(ches|shes|xes|zes)$/.test(w)) return w.slice(0,-2);
+  if (/s$/.test(w)) return w.slice(0,-1);
+  return w;
+}
+function normWords(s){
+  return String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/&/g,' and ')
+    .replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).map(singular);
+}
+const normKey = s => normWords(s).join(' ');
+
+const DICT = new Map(); let DICT_MAX = 1;
+for (const [cat, list] of Object.entries(DICT_SRC)) for (const ph of list.split('|')) {
+  const w = normWords(ph); if (!w.length) continue;
+  const k = w.join(' '); if (!DICT.has(k)) DICT.set(k, cat); DICT_MAX = Math.max(DICT_MAX, w.length);
+}
+// The head noun is usually the last word: "chicken stock" is stock, "red wine vinegar" is vinegar.
+function categorize(key){
+  if (state.learned[key]) return state.learned[key];
+  const w = key.split(' ');
+  if (w[0] === 'frozen') return 'Frozen Foods';
+  if (w[0] === 'tinned' || w[0] === 'canned') return 'Tinned Foods & Soups';
+  for (let end = w.length; end > 0; end--)
+    for (let len = Math.min(DICT_MAX, end); len > 0; len--) {
+      const ph = w.slice(end-len, end).join(' ');
+      if (DICT.has(ph)) return DICT.get(ph);
+    }
+  return OTHER;
+}
+
+/* ================= Amounts ================= */
+const STEPS = [10,20,30,40,50,60,70,80,90,100,250,500,750,1000,1250,1500,1750,2000,5000];
+const defaultType = cat => cat === HERBS ? 'none' : (cat === 'Meat' || cat === 'Seafood') ? 'g' : 'count';
+function roundUp(v, t){
+  if (v == null) return null;
+  if (t === 'count') return Math.max(1, Math.ceil(v - 1e-9));
+  const s = STEPS.find(x => x >= v - 1e-9);
+  return s != null ? s : Math.ceil(v/1000)*1000;
+}
+const trim = n => String(+n.toFixed(2));
+function amtLabel(v, t){
+  if (v == null) return '—';
+  if (t === 'count') return String(v);
+  const [a,b] = t === 'g' ? ['g','kg'] : ['ml','l'];
+  return v >= 1000 ? trim(v/1000) + b : v + a;
+}
+function amtValues(t, cur){
+  const vals = t === 'count' ? Array.from({length:24}, (_,i) => i+1) : STEPS.slice();
+  if (cur != null && !vals.includes(cur)) { vals.push(cur); vals.sort((a,b) => a-b); }
+  return vals;
+}
+
+/* turn one recipe line / typed item into a shopping "need" */
+function needFromText(text){
+  const p = parseIngredient(text); if (!p) return null;
+  p.name = p.name.replace(/^fresh\s+/, '');                       // "fresh coriander" = "coriander"
+  let key = normKey(p.name); if (!key) return null;
+  let cat = categorize(key);
+  if (cat === HERBS && /^dried\s+/.test(p.name)) { p.name = p.name.replace(/^dried\s+/, ''); key = normKey(p.name); cat = categorize(key); }
+  let mtype = null, val = null;
+  if (p.qty != null && cat !== HERBS) {
+    if (!p.unit) { mtype = 'count'; val = p.qty; }
+    else {
+      const d = UNIT_DEFS[p.unit];
+      if (d.fam === 'mass') { mtype = 'g'; val = p.qty * d.f; }
+      else if (d.fam === 'vol') { if (p.unit !== 'tsp' && p.unit !== 'tbsp') { mtype = 'ml'; val = p.qty * d.f; } }
+      else if (BUY_UNITS.has(p.unit)) { mtype = 'count'; val = p.qty; }
+    }
+  }
+  return { key, name: cap(p.name), cat, mtype, val };
+}
+const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+
+function aggregateNeeds(recipes){
+  const m = new Map();
+  for (const r of recipes) for (const line of r.ingredients) {
+    const n = needFromText(line); if (!n) continue;
+    const k = n.key + '|' + (n.mtype || '');
+    const ex = m.get(k);
+    if (!ex) m.set(k, n); else if (n.val != null) ex.val = (ex.val || 0) + n.val;
+  }
+  // apply amount-bearing needs before amount-less ones for the same item
+  return [...m.values()].sort((a,b) => (a.val == null) - (b.val == null));
+}
+
+function applyNeed(n){
+  let it = state.items.find(i => i.key === n.key);
+  if (!it) {
+    const t = n.cat === HERBS ? 'none' : (n.mtype || defaultType(n.cat));
+    it = { id:uid(), key:n.key, name:n.name, cat:n.cat, mtype:t, amt:null, raw:null, checked:false };
+    if (t !== 'none' && n.val != null && n.mtype === t) { it.raw = n.val; it.amt = roundUp(n.val, t); }
+    state.items.push(it);
+    return { status:'new', item:it };
+  }
+  const was = it.checked; it.checked = false;
+  if (it.mtype !== 'none' && n.val != null) {
+    if (was || it.amt == null) { it.mtype = n.mtype; it.raw = n.val; }
+    else if (it.mtype === n.mtype) it.raw = (it.raw != null ? it.raw : it.amt) + n.val;
+    else return { status: was ? 'unchecked' : 'same', item:it };
+    it.amt = roundUp(it.raw, it.mtype);
+    return { status: was ? 'unchecked' : 'updated', item:it };
+  }
+  return { status: was ? 'unchecked' : 'same', item:it };
+}
+
+/* ================= State ================= */
+const STORE = 'shoppingApp.v1';
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const $ = id => document.getElementById(id);
+function fresh(){ return { items:[], recipes:[], week:DAYS.map(() => []), learned:{}, catOrder:DEFAULT_CATS.slice(), settings:{hideChecked:false} }; }
+function normalizeState(s){
+  const f = fresh();
+  s = Object.assign(f, s || {});
+  s.settings = Object.assign({hideChecked:false}, s.settings);
+  if (!Array.isArray(s.week) || s.week.length !== 7) s.week = DAYS.map(() => []);
+  for (const c of DEFAULT_CATS) if (!s.catOrder.includes(c)) s.catOrder.splice(s.catOrder.length - (s.catOrder.includes(OTHER) ? 1 : 0), 0, c);
+  return s;
+}
+let state;
+try { state = normalizeState(JSON.parse(localStorage.getItem(STORE))); } catch(e) { state = fresh(); }
+function save(){ try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e) { toast('Could not save'); } }
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+function el(tag, props = {}, ...kids){
+  const n = document.createElement(tag);
+  for (const [k,v] of Object.entries(props)) {
+    if (k === 'class') n.className = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else if (typeof v === 'boolean') n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids) if (k != null) n.append(k);
+  return n;
+}
+let toastT;
+function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2300); }
+
+/* ================= Tabs ================= */
+let tab = 'list';
+document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+function showTab(t){
+  tab = t;
+  document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
+  ['list','week','recipes'].forEach(x => $('tab-'+x).hidden = x !== t);
+  sel = null; render(); window.scrollTo(0,0);
+}
+function render(){ if (tab === 'list') renderList(); else if (tab === 'week') renderWeek(); else renderRecipes(); }
+
+/* ================= List ================= */
+function amtSelect(it){
+  const s = el('select', {class:'amt', 'aria-label':'Amount'});
+  s.append(el('option', {value:''}, '—'));
+  for (const v of amtValues(it.mtype, it.amt)) { const o = el('option', {value:String(v)}, amtLabel(v, it.mtype)); if (v === it.amt) o.selected = true; s.append(o); }
+  s.onchange = () => { it.amt = s.value === '' ? null : +s.value; it.raw = it.amt; save(); };
+  return s;
+}
+let rerenderT;
+function renderList(){
+  const body = $('listBody'); body.innerHTML = '';
+  $('itemNames').innerHTML = '';
+  state.items.forEach(i => $('itemNames').append(el('option', {value:i.name})));
+  const hide = state.settings.hideChecked;
+  let shown = 0;
+  for (const cat of state.catOrder) {
+    let items = state.items.filter(i => (state.catOrder.includes(i.cat) ? i.cat : OTHER) === cat);
+    if (hide) items = items.filter(i => !i.checked);
+    if (!items.length) continue;
+    items.sort((a,b) => (a.checked - b.checked) || a.name.localeCompare(b.name));
+    const need = items.filter(i => !i.checked).length;
+    const card = el('div', {class:'card'});
+    for (const it of items) {
+      const row = el('div', {class:'row' + (it.checked ? ' done' : '')},
+        el('button', {class:'circle', 'aria-label': it.checked ? 'Uncheck' : 'Check', onclick:() => {
+          it.checked = !it.checked; if (!it.checked) it.raw = it.amt;
+          row.classList.toggle('done', it.checked); save();
+          clearTimeout(rerenderT); rerenderT = setTimeout(renderList, 650);
+        }}),
+        el('span', {class:'name', onclick:() => openItem(it)}, it.name),
+        it.mtype !== 'none' ? amtSelect(it) : null);
+      card.append(row); shown++;
+    }
+    body.append(el('div', {class:'section'}, el('h2', {}, cat, el('span', {class:'n'}, need ? String(need) : '✓')), card));
+  }
+  if (!shown) body.append(el('div', {class:'empty'}, state.items.length ? 'Everything is checked off. 🎉' : 'Your list is empty. Add an item above, or add recipes from the Week tab.'));
+}
+$('addForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = $('addInput').value.trim(); if (!v) return;
+  const n = needFromText(v); if (!n) return;
+  const { status, item } = applyNeed(n);
+  save(); $('addInput').value = ''; renderList();
+  toast(status === 'new' ? `Added to ${item.cat}` : status === 'unchecked' ? 'Item has been unchecked'
+      : status === 'updated' ? `Item is already on the list — now ${amtLabel(item.amt, item.mtype)}` : 'Item is already on the list');
+});
+
+/* item editor */
+let editItem = null;
+$('iCat').append(...DEFAULT_CATS.map(c => el('option', {value:c}, c)));
+function openItem(it){
+  editItem = it;
+  $('iCat').innerHTML = ''; state.catOrder.forEach(c => $('iCat').append(el('option', {value:c}, c)));
+  $('iName').value = it.name; $('iCat').value = state.catOrder.includes(it.cat) ? it.cat : OTHER; $('iType').value = it.mtype;
+  $('itemDlg').showModal();
+}
+$('iCat').onchange = () => { if ($('iCat').value === HERBS) $('iType').value = 'none'; else if ($('iType').value === 'none') $('iType').value = defaultType($('iCat').value); };
+$('itemForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const it = editItem, name = $('iName').value.trim(); if (!name) return;
+  const cat = $('iCat').value, t = cat === HERBS ? 'none' : $('iType').value;
+  it.name = name; it.key = normKey(name) || it.key;
+  if (cat !== it.cat) { it.cat = cat; state.learned[it.key] = cat; }
+  if (t !== it.mtype) { it.mtype = t; it.amt = null; it.raw = null; }
+  save(); $('itemDlg').close(); renderList();
+});
+$('iDelete').onclick = () => { state.items = state.items.filter(i => i !== editItem); save(); $('itemDlg').close(); renderList(); };
+
+/* ================= Week ================= */
+let sel = null; // {kind:'recipe', rid} | {kind:'meal', day, id}
+const recipeById = id => state.recipes.find(r => r.id === id);
+function renderWeek(){
+  document.body.classList.toggle('placing', !!sel);
+  const chips = $('recipeChips'); chips.innerHTML = '';
+  const sorted = [...state.recipes].sort((a,b) => a.title.localeCompare(b.title));
+  if (!sorted.length) chips.append(el('span', {class:'hint'}, 'No recipes yet — add some in the Recipes tab.'));
+  for (const r of sorted) chips.append(el('button', {class:'chip' + (sel && sel.kind === 'recipe' && sel.rid === r.id ? ' sel' : ''),
+    onclick:() => { sel = sel && sel.rid === r.id ? null : {kind:'recipe', rid:r.id}; renderWeek(); }}, r.title));
+  $('weekHint').textContent = !sel ? 'Tap a recipe, then tap a day. Tap a planned meal to move it.'
+    : sel.kind === 'recipe' ? `Now tap a day for “${recipeById(sel.rid).title}”.` : 'Now tap the day to move it to.';
+  const days = $('days'); days.innerHTML = '';
+  DAYS.forEach((d, i) => {
+    const meals = state.week[i].filter(m => recipeById(m.rid));
+    const wrap = el('div', {class:'meals'});
+    for (const m of meals) {
+      const isSel = sel && sel.kind === 'meal' && sel.id === m.id;
+      wrap.append(el('div', {class:'meal' + (isSel ? ' sel' : ''), onclick:e => { e.stopPropagation(); sel = isSel ? null : {kind:'meal', day:i, id:m.id}; renderWeek(); }},
+        recipeById(m.rid).title,
+        el('button', {class:'x', 'aria-label':'Remove', onclick:e => { e.stopPropagation(); state.week[i] = state.week[i].filter(x => x.id !== m.id); sel = null; save(); renderWeek(); }}, '×')));
+    }
+    const card = el('div', {class:'day', onclick:() => placeOn(i)},
+      el('div', {class:'day-h'}, d, meals.length ? el('span', {class:'n'}, meals.length + ' meal' + (meals.length > 1 ? 's' : '')) : null),
+      meals.length ? wrap : el('div', {class:'none'}, 'Nothing planned'));
+    days.append(card);
+  });
+  const any = state.week.some(d => d.some(m => recipeById(m.rid)));
+  $('weekToList').disabled = !any; $('clearWeek').disabled = !any;
+}
+function placeOn(i){
+  if (!sel) return;
+  if (sel.kind === 'recipe') { state.week[i].push({id:uid(), rid:sel.rid}); toast(`Added to ${DAYS[i]}`); }
+  else if (sel.day !== i) {
+    const from = state.week[sel.day], idx = from.findIndex(m => m.id === sel.id);
+    if (idx > -1) state.week[i].push(from.splice(idx,1)[0]);
+    toast(`Moved to ${DAYS[i]}`);
+  }
+  sel = null; save(); renderWeek();
+}
+function addRecipesToList(recipes){
+  const res = {new:0, unchecked:0, updated:0, same:0};
+  for (const n of aggregateNeeds(recipes)) res[applyNeed(n).status]++;
+  save();
+  const parts = [];
+  if (res.new) parts.push(`${res.new} added`);
+  if (res.unchecked) parts.push(`${res.unchecked} unchecked`);
+  if (res.updated) parts.push(`${res.updated} updated`);
+  toast(parts.length ? parts.join(' · ') : 'Everything was already on the list');
+}
+$('weekToList').onclick = () => {
+  const recipes = state.week.flat().map(m => recipeById(m.rid)).filter(Boolean);
+  if (!recipes.length) return;
+  addRecipesToList(recipes); showTab('list');
+};
+$('clearWeek').onclick = () => { if (confirm('Clear all meals from the week? Your recipes are kept.')) { state.week = DAYS.map(() => []); save(); renderWeek(); } };
+
+/* ================= Recipes ================= */
+function renderRecipes(){
+  const body = $('recipeBody'); body.innerHTML = '';
+  const q = $('recipeSearch').value.trim().toLowerCase();
+  const list = state.recipes.filter(r => !q || r.title.toLowerCase().includes(q) || r.ingredients.join(' ').toLowerCase().includes(q))
+    .sort((a,b) => a.title.localeCompare(b.title));
+  if (!state.recipes.length) { body.append(el('div', {class:'empty'}, 'No recipes yet. Tap + to add one, or import several at once.')); return; }
+  if (!list.length) { body.append(el('div', {class:'empty'}, 'No matches.')); return; }
+  const card = el('div', {class:'card'});
+  for (const r of list) card.append(el('div', {class:'rrow', onclick:() => openRecipe(r.id)},
+    el('div', {class:'rb'}, el('div', {class:'rt'}, r.title),
+      el('div', {class:'rm'}, r.ingredients.map(i => (parseIngredient(i) || {}).name || i).join(', '))),
+    el('button', {class:'btn small', onclick:e => { e.stopPropagation(); addRecipesToList([r]); }}, '+ List')));
+  body.append(card);
+}
+$('recipeSearch').addEventListener('input', renderRecipes);
+let editRid = null;
+function openRecipe(id){
+  editRid = id || null;
+  const r = id ? recipeById(id) : null;
+  $('rHead').textContent = r ? 'Edit Recipe' : 'New Recipe';
+  $('rTitle').value = r ? r.title : ''; $('rIngr').value = r ? r.ingredients.join('\n') : '';
+  $('rDelete').hidden = !r; $('rToList').hidden = !r;
+  updatePreview(); $('recipeDlg').showModal();
+}
+function updatePreview(){
+  const pv = $('rPreview'); pv.innerHTML = '';
+  const lines = $('rIngr').value.split('\n').map(needFromText).filter(Boolean);
+  if (!lines.length) { pv.append(el('div', {class:'pv'}, el('span', {class:'pn', style:'color:var(--muted)'}, 'Type ingredients above to see them here.'))); return; }
+  for (const n of lines) pv.append(el('div', {class:'pv'},
+    el('span', {class:'pn'}, n.name, el('span', {class:'pc'}, n.cat)),
+    el('span', {class:'pa'}, n.val != null ? amtLabel(roundUp(n.val, n.mtype), n.mtype) : '')));
+}
+$('rIngr').addEventListener('input', updatePreview);
+$('newRecipeBtn').onclick = () => openRecipe(null);
+$('recipeForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const title = $('rTitle').value.trim(); if (!title) return;
+  const ingredients = $('rIngr').value.split('\n').map(s => s.trim()).filter(Boolean);
+  if (editRid) Object.assign(recipeById(editRid), {title, ingredients}); else state.recipes.push({id:uid(), title, ingredients});
+  save(); $('recipeDlg').close(); renderRecipes(); toast(editRid ? 'Recipe updated' : 'Recipe added');
+});
+$('rDelete').onclick = () => {
+  const r = recipeById(editRid);
+  if (!confirm(`Delete “${r.title}”?`)) return;
+  state.recipes = state.recipes.filter(x => x.id !== editRid);
+  state.week = state.week.map(d => d.filter(m => m.rid !== editRid));
+  save(); $('recipeDlg').close(); renderRecipes();
+};
+$('rToList').onclick = () => { const r = recipeById(editRid); $('recipeDlg').close(); addRecipesToList([r]); };
+
+/* import */
+function parseRecipeText(text){
+  const lines = text.replace(/\r/g,'').split('\n'), out = []; let cur = null;
+  const hashMode = lines.some(l => /^\s*#/.test(l));
+  for (const line of lines) {
+    const t = line.trim();
+    if (hashMode) { if (/^#/.test(t)) { cur = {title:t.replace(/^#+\s*/,''), ingredients:[]}; out.push(cur); } else if (t && cur) cur.ingredients.push(t); }
+    else { if (!t) { cur = null; continue; } if (!cur) { cur = {title:t.replace(/:$/,''), ingredients:[]}; out.push(cur); } else cur.ingredients.push(t); }
+  }
+  return out.filter(r => r.title);
+}
+$('importBtn').onclick = () => { $('importText').value = ''; $('importFile').value = ''; $('importDlg').showModal(); };
+$('importFile').onchange = async e => { const f = e.target.files[0]; if (f) $('importText').value = await f.text(); };
+$('doImport').onclick = () => {
+  const list = parseRecipeText($('importText').value);
+  if (!list.length) { toast('Nothing to import — check the format'); return; }
+  let added = 0, replaced = 0;
+  for (const r of list) {
+    const ex = state.recipes.find(x => x.title.toLowerCase() === r.title.toLowerCase());
+    if (ex) { ex.ingredients = r.ingredients; replaced++; } else { state.recipes.push({id:uid(), ...r}); added++; }
+  }
+  save(); $('importDlg').close(); renderRecipes();
+  toast(`Imported ${added}` + (replaced ? `, updated ${replaced}` : ''));
+};
+
+/* ================= Settings ================= */
+$('settingsBtn').onclick = () => { renderCatOrder(); $('optHide').checked = state.settings.hideChecked; $('ver').textContent = 'Version ' + APP_VERSION; $('settingsDlg').showModal(); };
+$('optHide').onchange = () => { state.settings.hideChecked = $('optHide').checked; save(); renderList(); };
+function renderCatOrder(){
+  const box = $('catOrder'); box.innerHTML = '';
+  state.catOrder.forEach((c, i) => {
+    const mv = d => { const o = state.catOrder; [o[i], o[i+d]] = [o[i+d], o[i]]; save(); renderCatOrder(); renderList(); };
+    box.append(el('div', {class:'row'}, el('span', {class:'name'}, c),
+      el('button', {class:'mv', disabled: i === 0, onclick:() => mv(-1), 'aria-label':'Move up'}, '↑'),
+      el('button', {class:'mv', disabled: i === state.catOrder.length-1, onclick:() => mv(1), 'aria-label':'Move down'}, '↓')));
+  });
+}
+async function shareOrDownload(name, text, type){
+  const file = new File([text], name, {type});
+  if (navigator.canShare && navigator.canShare({files:[file]})) { try { await navigator.share({files:[file], title:name}); return; } catch(e) { if (e.name === 'AbortError') return; } }
+  const a = el('a', {href:URL.createObjectURL(file), download:name}); document.body.append(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+$('backupBtn').onclick = () => shareOrDownload(`shopping-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(state, null, 1), 'application/json');
+$('restoreBtn').onclick = () => $('restoreFile').click();
+$('restoreFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const s = JSON.parse(await f.text());
+    if (!Array.isArray(s.items) || !Array.isArray(s.recipes)) throw 0;
+    if (!confirm('Replace everything in the app with this backup?')) return;
+    state = normalizeState(s); save(); $('settingsDlg').close(); render(); toast('Backup restored');
+  } catch(_) { toast('That file isn’t a valid backup'); }
+  e.target.value = '';
+};
+$('uncheckAll').onclick = () => { if (confirm('Uncheck every item on the list?')) { state.items.forEach(i => i.checked = false); save(); renderList(); toast('All items unchecked'); } };
+$('forgetLearned').onclick = () => { if (confirm('Forget the categories you’ve taught the app? Items already on the list stay where they are.')) { state.learned = {}; save(); toast('Learned categories cleared'); } };
+
+/* ================= Misc ================= */
+document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('dialog').close(); }));
+document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+</script>
+</body>
+</html>
