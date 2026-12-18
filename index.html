@@ -6,13 +6,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="Shopping">
+<meta name="apple-mobile-web-app-title" content="Home">
 <meta name="theme-color" content="#f2f2f7" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
-<title>Shopping</title>
+<title>Home</title>
 <style>
 :root{
   --bg:#f2f2f7; --card:#fff; --ink:#000; --muted:#8a8a8e; --sep:#e3e3e8; --fill:#eeeef0;
@@ -125,9 +125,45 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 #toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom));transform:translate(-50%,12px);background:rgba(40,40,42,.95);color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;pointer-events:none;transition:.2s;z-index:100;max-width:88vw;text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 [hidden]{display:none!important}
+
+/* auth / loading */
+#authScreen,#loading{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;padding-top:calc(24px + env(safe-area-inset-top))}
+.auth-box{width:100%;max-width:380px}
+.auth-box h1{font-size:34px;color:var(--accent);margin:0 0 4px;text-align:center}
+.auth-box .tag{color:var(--muted);text-align:center;margin:0 0 22px;font-size:15px}
+.seg{display:flex;background:var(--fill);border-radius:10px;padding:2px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:transparent;padding:7px;border-radius:8px;font-size:15px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.err{color:var(--danger);font-size:14px;min-height:20px;margin:0 4px 8px}
+.link{border:0;background:transparent;color:var(--accent);font-size:15px;margin-top:12px;width:100%}
+.spinner{width:28px;height:28px;border:3px solid var(--fill);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.code{font:700 26px/1 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:3px;text-align:center;padding:14px 0 4px}
+.member{display:flex;justify-content:space-between;padding:10px 14px;border-bottom:.5px solid var(--sep);font-size:16px}
+.member:last-child{border-bottom:0}
+.member .you{color:var(--muted);font-size:14px}
+.inline{display:flex;gap:8px;padding:6px 10px 10px}
+.inline input{flex:1;min-width:0;border:0;background:var(--fill);border-radius:10px;padding:9px 12px;font-size:17px;text-transform:uppercase;letter-spacing:2px;outline:none}
+.setup{max-width:420px;text-align:left;line-height:1.5}
 </style>
 </head>
 <body>
+<div id="loading"><div class="spinner"></div></div>
+
+<div id="authScreen" hidden>
+  <form class="auth-box" id="authForm" autocomplete="on">
+    <h1>Home</h1>
+    <p class="tag">Shopping, recipes and reminders for the family</p>
+    <div class="seg"><button type="button" class="on" data-mode="in">Sign in</button><button type="button" data-mode="up">Create account</button></div>
+    <div class="field" id="nameField" hidden><label>Your name</label><input id="aName" autocomplete="name" placeholder="e.g. Elijah"></div>
+    <div class="field"><label>Email</label><input id="aEmail" type="email" autocomplete="email" required></div>
+    <div class="field"><label>Password</label><input id="aPass" type="password" autocomplete="current-password" required minlength="6"></div>
+    <div class="err" id="authErr"></div>
+    <button class="btn primary block" id="authSubmit" type="submit">Sign in</button>
+    <button class="link" type="button" id="forgotBtn">Forgot password?</button>
+  </form>
+</div>
+
 <div class="wrap">
   <!-- LIST -->
   <section id="tab-list">
@@ -212,6 +248,19 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 <dialog id="settingsDlg"><div class="sheet">
   <div class="sh-head"><span style="min-width:64px"></span><h3>Settings</h3><button class="r" data-close>Done</button></div>
   <div class="sh-body">
+    <div class="cap" style="margin-top:0">Family</div>
+    <div class="field" id="memberList"></div>
+    <div class="field" id="inviteBox">
+      <label>Invite code — share it so family members can join</label>
+      <div class="code" id="inviteCode">—</div>
+      <div class="inline"><button class="btn small block" id="shareCode" type="button">Share invite</button></div>
+    </div>
+    <div class="field" id="joinBox">
+      <label>Join someone else’s family</label>
+      <div class="inline"><input id="joinCode" placeholder="CODE" autocapitalize="characters" autocomplete="off" maxlength="12"><button class="btn small primary" id="joinBtn" type="button">Join</button></div>
+    </div>
+    <button class="btn block danger" id="leaveBtn" type="button" style="margin-bottom:14px">Leave family</button>
+
     <div class="field"><div class="toggle"><span>Hide checked items</span><input type="checkbox" id="optHide"></div></div>
     <div class="cap">Category order (match your supermarket’s layout)</div>
     <div class="card corder" id="catOrder" style="margin-bottom:14px"></div>
@@ -222,14 +271,23 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <button class="btn block" id="uncheckAll">Mark all items as needed</button>
       <button class="btn block danger" id="forgetLearned">Forget learned categories</button>
     </div>
+    <div class="cap" style="margin-top:18px" id="acctLine"></div>
+    <button class="btn block" id="signOutBtn" type="button">Sign out</button>
     <div class="ver" id="ver"></div>
   </div>
 </div></dialog>
 
 <div id="toast"></div>
 
-<script>
-const APP_VERSION = '1.0';
+<script type="module">
+import { firebaseConfig } from './firebase-config.js';
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut, sendPasswordResetEmail }
+  from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
+  onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+const APP_VERSION = '2.0';
 
 /* ================= Categories ================= */
 const HERBS = 'Herbs & Spices', OTHER = 'Other';
@@ -462,10 +520,184 @@ function normalizeState(s){
   for (const c of DEFAULT_CATS) if (!s.catOrder.includes(c)) s.catOrder.splice(s.catOrder.length - (s.catOrder.includes(OTHER) ? 1 : 0), 0, c);
   return s;
 }
-let state;
-try { state = normalizeState(JSON.parse(localStorage.getItem(STORE))); } catch(e) { state = fresh(); }
-function save(){ try { localStorage.setItem(STORE, JSON.stringify(state)); } catch(e) { toast('Could not save'); } }
+const PREFS = 'shoppingApp.prefs', MIGRATED = 'shoppingApp.migrated';
+let state = fresh();
+try { state.settings = Object.assign(state.settings, JSON.parse(localStorage.getItem(PREFS))); } catch(e) {}
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+/* ================= Cloud sync (Firebase) =================
+   families/{fid}                 { members:[uid], memberNames:{uid:name}, code }
+   families/{fid}/items/{id}      one shopping-list item
+   families/{fid}/recipes/{id}    one recipe
+   families/{fid}/meta/main       { week:{d0..d6}, learned, catOrder }
+   users/{uid}                    { email, name, familyId }
+   codes/{CODE}                   { familyId }                                     */
+const configured = firebaseConfig && firebaseConfig.apiKey && !/^PASTE/.test(firebaseConfig.apiKey);
+let app, auth, db;
+if (configured) {
+  app = initializeApp(firebaseConfig);
+  auth = getAuth(app);
+  db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
+}
+const COLS = ['items','recipes'];
+let fam = null;                 // { id, data }
+let unsubs = [];
+let synced = { items:new Map(), recipes:new Map(), meta:'' };
+let pendingName = '';
+
+function stable(v){ // JSON with sorted keys, so local and server copies compare equal
+  if (Array.isArray(v)) return '[' + v.map(stable).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}';
+  return JSON.stringify(v === undefined ? null : v);
+}
+const clean = o => JSON.parse(JSON.stringify(o));
+const weekToDoc = w => Object.fromEntries(w.map((d,i) => ['d'+i, d]));
+const weekFromDoc = o => DAYS.map((_,i) => (o && Array.isArray(o['d'+i])) ? o['d'+i] : []);
+const metaOf = s => ({ week:weekToDoc(s.week), learned:s.learned || {}, catOrder:s.catOrder });
+const myName = () => (auth.currentUser && auth.currentUser.displayName) || pendingName || (auth.currentUser.email || '').split('@')[0];
+
+async function commitOps(ops){ // ops: [['set'|'delete', ref, data?]] in batches of 450
+  for (let i = 0; i < ops.length; i += 450) {
+    const b = writeBatch(db);
+    for (const [op, ref, data] of ops.slice(i, i+450)) op === 'set' ? b.set(ref, data) : b.delete(ref);
+    await b.commit();
+  }
+}
+
+/* Write only what changed since the last sync. Works offline: Firestore queues the writes. */
+function save(){
+  try { localStorage.setItem(PREFS, JSON.stringify(state.settings)); } catch(e) {}
+  if (!fam) return;
+  const ops = [];
+  for (const col of COLS) {
+    const prev = synced[col], seen = new Set();
+    for (const o of state[col]) {
+      seen.add(o.id); const j = stable(o);
+      if (prev.get(o.id) !== j) { ops.push(['set', doc(db,'families',fam.id,col,o.id), clean(o)]); prev.set(o.id, j); }
+    }
+    for (const id of [...prev.keys()]) if (!seen.has(id)) { ops.push(['delete', doc(db,'families',fam.id,col,id)]); prev.delete(id); }
+  }
+  const meta = metaOf(state), mj = stable(meta);
+  if (mj !== synced.meta) { ops.push(['set', doc(db,'families',fam.id,'meta','main'), clean(meta)]); synced.meta = mj; }
+  if (ops.length) commitOps(ops).catch(e => { console.error(e); toast('Couldn’t save — please check your connection'); });
+}
+
+let renderPending = false;
+function scheduleRender(){
+  const a = document.activeElement;
+  if (rerenderT || (a && a.classList && a.classList.contains('amt'))) { renderPending = true; return; }
+  render();
+}
+document.addEventListener('focusout', () => { if (renderPending) { renderPending = false; setTimeout(render, 60); } });
+
+function detach(){ unsubs.forEach(u => u()); unsubs = []; fam = null; synced = { items:new Map(), recipes:new Map(), meta:'' }; }
+function attachFamily(fid){
+  detach();
+  fam = { id:fid, data:null };
+  const onErr = e => console.error(e);
+  unsubs.push(onSnapshot(doc(db,'families',fid), s => { if (fam && fam.id === fid) { fam.data = s.data() || null; renderFamily(); } }, onErr));
+  for (const col of COLS) unsubs.push(onSnapshot(collection(db,'families',fid,col), qs => {
+    const arr = [], m = new Map();
+    qs.forEach(d => { const o = d.data(); if (!o.id) o.id = d.id; arr.push(o); m.set(o.id, stable(o)); });
+    state[col] = arr; synced[col] = m; scheduleRender();
+  }, onErr));
+  unsubs.push(onSnapshot(doc(db,'families',fid,'meta','main'), s => {
+    const m = s.data() || {};
+    const n = normalizeState({ week:weekFromDoc(m.week), learned:m.learned || {}, catOrder:Array.isArray(m.catOrder) ? m.catOrder : DEFAULT_CATS.slice() });
+    state.week = n.week; state.learned = n.learned; state.catOrder = n.catOrder;
+    synced.meta = stable(metaOf(state)); scheduleRender();
+  }, onErr));
+}
+
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => CODE_CHARS[b % CODE_CHARS.length]).join('');
+
+async function createFamily(){
+  const me = auth.currentUser;
+  const fref = doc(collection(db,'families'));
+  let code = newCode();
+  await setDoc(fref, { members:[me.uid], memberNames:{ [me.uid]:myName() }, code, created:Date.now() });
+  for (let tries = 0; ; tries++) {
+    try { await setDoc(doc(db,'codes',code), { familyId:fref.id }); break; }
+    catch(e) { if (tries > 3) throw e; code = newCode(); }
+  }
+  await updateDoc(fref, { code });
+  await setDoc(doc(db,'families',fref.id,'meta','main'), clean(metaOf(fresh())));
+  return fref.id;
+}
+
+/* Copy a snapshot of data into a family, skipping anything it already has. */
+async function mergeInto(fid, src){
+  const [itemsQ, recipesQ, metaS] = await Promise.all([
+    getDocs(collection(db,'families',fid,'items')), getDocs(collection(db,'families',fid,'recipes')), getDoc(doc(db,'families',fid,'meta','main'))]);
+  const tItems = [], tRecipes = [];
+  itemsQ.forEach(d => tItems.push(d.data())); recipesQ.forEach(d => tRecipes.push(d.data()));
+  const m = metaS.exists() ? metaS.data() : {};
+  const week = weekFromDoc(m.week), ops = [], ridMap = {};
+  for (const r of src.recipes || []) {
+    const ex = tRecipes.find(x => x.title.toLowerCase() === r.title.toLowerCase());
+    if (ex) { ridMap[r.id] = ex.id; continue; }
+    ridMap[r.id] = r.id; tRecipes.push(r);
+    ops.push(['set', doc(db,'families',fid,'recipes',r.id), clean(r)]);
+  }
+  for (const it of src.items || []) {
+    if (tItems.some(x => x.key === it.key)) continue;
+    tItems.push(it); ops.push(['set', doc(db,'families',fid,'items',it.id), clean(it)]);
+  }
+  (src.week || []).forEach((d, i) => d.forEach(mm => { if (ridMap[mm.rid]) week[i].push({ id:uid(), rid:ridMap[mm.rid] }); }));
+  ops.push(['set', doc(db,'families',fid,'meta','main'), clean({
+    week:weekToDoc(week), learned:Object.assign({}, src.learned || {}, m.learned || {}), catOrder:Array.isArray(m.catOrder) ? m.catOrder : (src.catOrder || DEFAULT_CATS.slice()) })]);
+  await commitOps(ops);
+}
+const snapshotState = () => clean({ items:state.items, recipes:state.recipes, week:state.week, learned:state.learned, catOrder:state.catOrder });
+
+async function deleteFamily(fid, code){ // only used for a family you are the sole member of
+  const ops = [];
+  for (const col of [...COLS, 'meta']) (await getDocs(collection(db,'families',fid,col))).forEach(d => ops.push(['delete', d.ref]));
+  await commitOps(ops);
+  if (code) await deleteDoc(doc(db,'codes',code)).catch(()=>{});
+  await deleteDoc(doc(db,'families',fid));
+}
+
+async function joinFamily(raw){
+  const code = raw.toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if (!code) return;
+  const c = await getDoc(doc(db,'codes',code));
+  if (!c.exists()) { toast('No family found with that code'); return; }
+  const target = c.data().familyId;
+  if (target === fam.id) { toast('You’re already in this family'); return; }
+  if (fam.data && fam.data.members.length > 1) { toast('Leave your current family first'); return; }
+  if (!confirm('Join this family? Your list, recipes and week will be added to the family’s, and everything will be shared from now on.')) return;
+  const me = auth.currentUser, oldId = fam.id, oldCode = fam.data && fam.data.code, mine = snapshotState();
+  await updateDoc(doc(db,'families',target), { members:arrayUnion(me.uid), ['memberNames.' + me.uid]:myName() });
+  await mergeInto(target, mine);
+  await updateDoc(doc(db,'users',me.uid), { familyId:target });
+  attachFamily(target);
+  deleteFamily(oldId, oldCode).catch(e => console.warn('Old family cleanup', e));
+  $('settingsDlg').close(); toast('You’ve joined the family');
+}
+
+async function leaveFamily(){
+  if (!confirm('Leave this family? You’ll keep a copy of everything that’s in it now, but it will stop syncing with the other members.')) return;
+  const me = auth.currentUser, oldId = fam.id, mine = snapshotState();
+  const nf = await createFamily();
+  await mergeInto(nf, mine);
+  await updateDoc(doc(db,'users',me.uid), { familyId:nf });
+  attachFamily(nf);
+  await updateDoc(doc(db,'families',oldId), { members:arrayRemove(me.uid), ['memberNames.' + me.uid]:deleteField() });
+  $('settingsDlg').close(); toast('You’ve left the family. Your copy is saved to your account.');
+}
+
+/* first login on a phone that used the earlier, phone-only version */
+async function maybeMigrateLocal(fid){
+  if (localStorage.getItem(MIGRATED)) return;
+  let old = null; try { old = JSON.parse(localStorage.getItem(STORE)); } catch(e) {}
+  localStorage.setItem(MIGRATED, '1');
+  if (!old || !((old.items || []).length || (old.recipes || []).length)) return;
+  if (!confirm('Copy the shopping list and recipes saved on this phone into your account?')) return;
+  await mergeInto(fid, normalizeState(old));
+  toast('Your list and recipes have been copied to your account');
+}
 
 function el(tag, props = {}, ...kids){
   const n = document.createElement(tag);
@@ -497,10 +729,11 @@ function amtSelect(it){
   const s = el('select', {class:'amt', 'aria-label':'Amount'});
   s.append(el('option', {value:''}, '—'));
   for (const v of amtValues(it.mtype, it.amt)) { const o = el('option', {value:String(v)}, amtLabel(v, it.mtype)); if (v === it.amt) o.selected = true; s.append(o); }
-  s.onchange = () => { it.amt = s.value === '' ? null : +s.value; it.raw = it.amt; save(); };
+  s.onchange = () => { const cur = itemById(it.id); if (!cur) return; cur.amt = s.value === '' ? null : +s.value; cur.raw = cur.amt; save(); };
   return s;
 }
-let rerenderT;
+let rerenderT = null;
+const itemById = id => state.items.find(i => i.id === id);
 function renderList(){
   const body = $('listBody'); body.innerHTML = '';
   $('itemNames').innerHTML = '';
@@ -517,11 +750,12 @@ function renderList(){
     for (const it of items) {
       const row = el('div', {class:'row' + (it.checked ? ' done' : '')},
         el('button', {class:'circle', 'aria-label': it.checked ? 'Uncheck' : 'Check', onclick:() => {
-          it.checked = !it.checked; if (!it.checked) it.raw = it.amt;
-          row.classList.toggle('done', it.checked); save();
-          clearTimeout(rerenderT); rerenderT = setTimeout(renderList, 650);
+          const cur = itemById(it.id); if (!cur) return;
+          cur.checked = !cur.checked; if (!cur.checked) cur.raw = cur.amt;
+          row.classList.toggle('done', cur.checked); save();
+          clearTimeout(rerenderT); rerenderT = setTimeout(() => { rerenderT = null; renderPending = false; renderList(); }, 650);
         }}),
-        el('span', {class:'name', onclick:() => openItem(it)}, it.name),
+        el('span', {class:'name', onclick:() => openItem(it.id)}, it.name),
         it.mtype !== 'none' ? amtSelect(it) : null);
       card.append(row); shown++;
     }
@@ -540,10 +774,11 @@ $('addForm').addEventListener('submit', e => {
 });
 
 /* item editor */
-let editItem = null;
+let editItemId = null;
 $('iCat').append(...DEFAULT_CATS.map(c => el('option', {value:c}, c)));
-function openItem(it){
-  editItem = it;
+function openItem(id){
+  const it = itemById(id); if (!it) return;
+  editItemId = id;
   $('iCat').innerHTML = ''; state.catOrder.forEach(c => $('iCat').append(el('option', {value:c}, c)));
   $('iName').value = it.name; $('iCat').value = state.catOrder.includes(it.cat) ? it.cat : OTHER; $('iType').value = it.mtype;
   $('itemDlg').showModal();
@@ -551,14 +786,15 @@ function openItem(it){
 $('iCat').onchange = () => { if ($('iCat').value === HERBS) $('iType').value = 'none'; else if ($('iType').value === 'none') $('iType').value = defaultType($('iCat').value); };
 $('itemForm').addEventListener('submit', e => {
   e.preventDefault();
-  const it = editItem, name = $('iName').value.trim(); if (!name) return;
+  const it = itemById(editItemId), name = $('iName').value.trim(); if (!name) return;
+  if (!it) { $('itemDlg').close(); return; }
   const cat = $('iCat').value, t = cat === HERBS ? 'none' : $('iType').value;
   it.name = name; it.key = normKey(name) || it.key;
   if (cat !== it.cat) { it.cat = cat; state.learned[it.key] = cat; }
   if (t !== it.mtype) { it.mtype = t; it.amt = null; it.raw = null; }
   save(); $('itemDlg').close(); renderList();
 });
-$('iDelete').onclick = () => { state.items = state.items.filter(i => i !== editItem); save(); $('itemDlg').close(); renderList(); };
+$('iDelete').onclick = () => { state.items = state.items.filter(i => i.id !== editItemId); save(); $('itemDlg').close(); renderList(); };
 
 /* ================= Week ================= */
 let sel = null; // {kind:'recipe', rid} | {kind:'meal', day, id}
@@ -694,7 +930,7 @@ $('doImport').onclick = () => {
 };
 
 /* ================= Settings ================= */
-$('settingsBtn').onclick = () => { renderCatOrder(); $('optHide').checked = state.settings.hideChecked; $('ver').textContent = 'Version ' + APP_VERSION; $('settingsDlg').showModal(); };
+$('settingsBtn').onclick = () => { renderFamily(); renderCatOrder(); $('optHide').checked = state.settings.hideChecked; $('ver').textContent = 'Version ' + APP_VERSION; $('settingsDlg').showModal(); };
 $('optHide').onchange = () => { state.settings.hideChecked = $('optHide').checked; save(); renderList(); };
 function renderCatOrder(){
   const box = $('catOrder'); box.innerHTML = '';
@@ -730,7 +966,90 @@ $('forgetLearned').onclick = () => { if (confirm('Forget the categories you’ve
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('dialog').close(); }));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();
+
+/* ================= Family settings ================= */
+function renderFamily(){
+  if (!fam || !fam.data || !auth.currentUser) return;
+  const me = auth.currentUser.uid, d = fam.data, box = $('memberList');
+  box.innerHTML = '';
+  const names = d.memberNames || {};
+  for (const m of d.members || []) box.append(el('div', {class:'member'}, el('span', {}, names[m] || 'Family member'), m === me ? el('span', {class:'you'}, 'You') : null));
+  $('inviteCode').textContent = d.code || '—';
+  const solo = (d.members || []).length <= 1;
+  $('joinBox').hidden = !solo; $('leaveBtn').hidden = solo;
+  $('acctLine').textContent = 'Signed in as ' + (auth.currentUser.email || '');
+}
+$('shareCode').onclick = async () => {
+  const code = fam && fam.data && fam.data.code; if (!code) return;
+  const text = `Join my family on our Home app: open ${location.origin + location.pathname}, create an account, then go to Shopping → ⋯ → Join and enter the code ${code}`;
+  if (navigator.share) { try { await navigator.share({ text }); } catch(e) {} }
+  else { try { await navigator.clipboard.writeText(text); toast('Invite copied'); } catch(e) { toast('Code: ' + code); } }
+};
+const busy = (btn, fn) => async () => { btn.disabled = true; try { await fn(); } catch(e) { console.error(e); toast('Something went wrong — please try again'); } finally { btn.disabled = false; } };
+$('joinBtn').onclick = busy($('joinBtn'), () => joinFamily($('joinCode').value));
+$('leaveBtn').onclick = busy($('leaveBtn'), leaveFamily);
+$('signOutBtn').onclick = async () => { if (!confirm('Sign out?')) return; $('settingsDlg').close(); await signOut(auth); };
+
+/* ================= Sign in ================= */
+let authMode = 'in';
+document.querySelectorAll('.seg button').forEach(b => b.onclick = () => {
+  authMode = b.dataset.mode;
+  document.querySelectorAll('.seg button').forEach(x => x.classList.toggle('on', x === b));
+  $('nameField').hidden = authMode !== 'up'; $('aName').required = authMode === 'up';
+  $('authSubmit').textContent = authMode === 'up' ? 'Create account' : 'Sign in';
+  $('aPass').autocomplete = authMode === 'up' ? 'new-password' : 'current-password';
+  $('authErr').textContent = '';
+});
+const AUTH_MSG = {
+  'auth/invalid-credential':'Email or password is incorrect.', 'auth/wrong-password':'Email or password is incorrect.',
+  'auth/user-not-found':'No account with that email — tap “Create account”.', 'auth/email-already-in-use':'That email already has an account — sign in instead.',
+  'auth/weak-password':'Password needs at least 6 characters.', 'auth/invalid-email':'That email address doesn’t look right.',
+  'auth/network-request-failed':'No connection — please try again when you’re online.', 'auth/too-many-requests':'Too many attempts — please wait a moment.'};
+$('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('aEmail').value.trim(), pass = $('aPass').value;
+  $('authErr').textContent = ''; $('authSubmit').disabled = true;
+  try {
+    if (authMode === 'up') {
+      pendingName = $('aName').value.trim();
+      const cred = await createUserWithEmailAndPassword(auth, email, pass);
+      await updateProfile(cred.user, { displayName:pendingName });
+    } else await signInWithEmailAndPassword(auth, email, pass);
+  } catch(err) { $('authErr').textContent = AUTH_MSG[err.code] || err.message; }
+  $('authSubmit').disabled = false;
+});
+$('forgotBtn').onclick = async () => {
+  const email = $('aEmail').value.trim();
+  if (!email) { $('authErr').textContent = 'Type your email above first.'; return; }
+  try { await sendPasswordResetEmail(auth, email); $('authErr').textContent = ''; toast('Password reset email sent'); }
+  catch(err) { $('authErr').textContent = AUTH_MSG[err.code] || err.message; }
+};
+
+/* ================= Start ================= */
+function showOnly(which){ $('loading').hidden = which !== 'loading'; $('authScreen').hidden = which !== 'auth'; }
+if (!configured) {
+  $('loading').innerHTML = '<div class="setup"><h2>Almost there</h2><p>Paste your Firebase settings into <b>firebase-config.js</b> and upload it to GitHub. The setup steps explain where to find them.</p></div>';
+} else onAuthStateChanged(auth, async user => {
+  if (!user) {
+    detach(); state = Object.assign(fresh(), { settings:state.settings }); sel = null;
+    document.querySelectorAll('dialog[open]').forEach(d => d.close());
+    document.querySelector('.seg button[data-mode=in]').click(); $('aPass').value = '';
+    showOnly('auth'); return;
+  }
+  showOnly('loading');
+  try {
+    const uref = doc(db,'users',user.uid);
+    const us = await getDoc(uref);
+    let fid = us.exists() ? us.data().familyId : null;
+    if (!fid) { fid = await createFamily(); await setDoc(uref, { email:user.email, name:myName(), familyId:fid }); }
+    attachFamily(fid);
+    showOnly('none'); showTab('list');
+    await maybeMigrateLocal(fid);
+  } catch(e) {
+    console.error(e);
+    $('loading').innerHTML = '<div class="setup"><h2>Couldn’t load your data</h2><p>Check your connection and reopen the app.</p><p style="color:var(--muted);font-size:13px">' + (e.code || e.message || e) + '</p></div>';
+  }
+});
 </script>
 </body>
 </html>

@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function familyDoc(fid) { return get(/databases/$(database)/documents/families/$(fid)); }
+    function isMember(fid) { return signedIn() && request.auth.uid in familyDoc(fid).data.members; }
+
+    // Each person's own profile (name, email, which family they are in)
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Invite codes: anyone signed in can look up a code they've been given, but not list them all
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn() && request.auth.uid in familyDoc(request.resource.data.familyId).data.members;
+      allow delete: if isMember(resource.data.familyId);
+    }
+
+    match /families/{fid} {
+      allow get: if signedIn() && request.auth.uid in resource.data.members;
+      allow create: if signedIn() && request.resource.data.members == [request.auth.uid];
+      allow update: if signedIn() && (
+        // A member can edit the family, but may only remove themselves and can't add anyone else
+        (request.auth.uid in resource.data.members
+          && request.resource.data.members.toSet().difference(resource.data.members.toSet()).size() == 0
+          && request.resource.data.members.toSet().hasAll(resource.data.members.toSet().difference([request.auth.uid].toSet())))
+        ||
+        // Someone with the invite code can add only themselves (and their name)
+        (!(request.auth.uid in resource.data.members)
+          && request.resource.data.members.toSet() == resource.data.members.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'memberNames']))
+      );
+      // Only a family with a single member (yourself) can be deleted
+      allow delete: if signedIn() && resource.data.members == [request.auth.uid];
+
+      // Everything in the family (list items, recipes, week, and later reminders): members only
+      match /{collection}/{docId} {
+        allow read, write: if isMember(fid);
+      }
+    }
+  }
+}
