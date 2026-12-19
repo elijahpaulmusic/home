@@ -1,6 +1,6 @@
 // Offline support: serve the saved copy instantly and refresh it in the background.
 // Bump CACHE when you upload a new version so old copies are cleared.
-const CACHE = 'home-v2';
+const CACHE = 'home-v3';
 const ASSETS = ['./', './index.html', './firebase-config.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const FIREBASE_JS = 'https://www.gstatic.com/firebasejs/';
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS))); self.skipWaiting(); });

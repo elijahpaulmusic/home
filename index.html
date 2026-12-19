@@ -145,6 +145,59 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
 .inline{display:flex;gap:8px;padding:6px 10px 10px}
 .inline input{flex:1;min-width:0;border:0;background:var(--fill);border-radius:10px;padding:9px 12px;font-size:17px;text-transform:uppercase;letter-spacing:2px;outline:none}
 .setup{max-width:420px;text-align:left;line-height:1.5}
+
+/* reminders */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border-radius:12px;padding:10px 12px 10px;border:0;text-align:left;display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;row-gap:6px;color:var(--ink)}
+.tile .ic{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff}
+.tile .ic svg{width:18px;height:18px}
+.tile .ct{justify-self:end;font-size:26px;font-weight:700;line-height:1.1}
+.tile .tn{grid-column:1/3;color:var(--muted);font-weight:600;font-size:15px}
+.mylists-h{margin:22px 4px 8px;font-weight:700;font-size:21px}
+.lrow{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:50px;border-bottom:.5px solid var(--sep);cursor:pointer}
+.lrow:last-child{border-bottom:0}
+.lrow .ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.lrow .ic svg{width:16px;height:16px}
+.lrow .ln{flex:1}
+.lrow .lc{color:var(--muted)}
+.lrow .chev{color:#c7c7cc;font-size:20px}
+.navbar{display:flex;align-items:center;gap:6px;padding-top:10px}
+.navbar button{border:0;background:transparent;color:var(--accent);font-size:17px;padding:6px 0}
+.navbar .back{font-size:17px;padding-right:10px}
+.grp-h{margin:16px 4px 6px;font-weight:700;font-size:17px}
+.grp-h.sub{font-size:15px}
+.rem{display:flex;align-items:flex-start;gap:12px;padding:10px 12px;border-bottom:.5px solid var(--sep)}
+.rem:last-child{border-bottom:0}
+.rcircle{flex:none;width:23px;height:23px;margin-top:1px;border-radius:50%;border:1.6px solid #c7c7cc;background:transparent;padding:0;display:grid;place-items:center}
+.rcircle::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--c,#ff9500);transform:scale(0);transition:transform .15s}
+.rem.done .rcircle{border-color:var(--c,#ff9500)}
+.rem.done .rcircle::after{transform:scale(1)}
+.rem .rb{flex:1;min-width:0;cursor:pointer}
+.rem .rt{overflow-wrap:anywhere}
+.rem.done .rt{color:var(--muted)}
+.rem .pri{color:var(--c,#ff9500);font-weight:700;margin-right:3px}
+.rem .rn{color:var(--muted);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rem .rmeta{color:var(--muted);font-size:14px;display:flex;flex-wrap:wrap;gap:0 8px}
+.rem .rmeta .over{color:var(--danger)}
+.rem .fl{color:#ff9500;flex:none;margin-top:2px}
+.rem .fl svg{width:16px;height:16px}
+.quickadd{display:flex;align-items:center;gap:12px;padding:10px 12px;background:var(--card);border-radius:12px;margin-top:10px}
+.quickadd .rcircle{border-style:dashed}
+.quickadd input{flex:1;border:0;background:transparent;font-size:17px;outline:none;min-width:0}
+.swatches{display:flex;flex-wrap:wrap;gap:10px;padding:8px 14px 14px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;padding:0;outline:0}
+.sw.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--c)}
+.frow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:.5px solid var(--sep);min-height:46px}
+.frow:last-child{border-bottom:0}
+.frow>span{flex:none}
+.frow input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.frow input[type=date],.frow input[type=time],.frow select{border:0;background:var(--fill);border-radius:8px;padding:6px 10px;font-size:16px;color:var(--ink);-webkit-appearance:none;appearance:none;max-width:60%}
+.subrow{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:.5px solid var(--sep)}
+.subrow input[type=text]{flex:1;border:0;background:transparent;font-size:16px;outline:none;min-width:0}
+.subrow .rcircle{width:20px;height:20px}
+.subrow.done .rcircle::after{transform:scale(1)}
+.subrow.done .rcircle{border-color:var(--accent)}
+.subrow .x{border:0;background:transparent;color:var(--muted);font-size:18px}
 </style>
 </head>
 <body>
@@ -197,12 +250,31 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <button class="btn block" id="importBtn">Import recipes (paste or .txt)</button>
     </div>
   </section>
+
+  <!-- REMINDERS -->
+  <section id="tab-reminders" hidden>
+    <div id="remHome">
+      <div class="top"><h1>Reminders</h1><button class="hbtn" id="remSettingsBtn" aria-label="Settings">⋯</button></div>
+      <div class="tiles" id="remTiles"></div>
+      <div class="mylists-h">My Lists</div>
+      <div class="card" id="remLists"></div>
+      <div class="actions"><button class="btn block" id="addListBtn">Add List</button></div>
+    </div>
+    <div id="remListView" hidden>
+      <div class="navbar"><button class="back" id="remBack">‹ Lists</button><span style="flex:1"></span>
+        <button id="remToggleDone"></button><button id="remEditList" style="margin-left:14px">Edit</button></div>
+      <div class="top"><h1 id="remListTitle"></h1></div>
+      <div id="remListBody"></div>
+      <form class="quickadd" id="remQuick" autocomplete="off"><span class="rcircle"></span><input id="remQuickInput" placeholder="New Reminder" enterkeyhint="done"></form>
+    </div>
+  </section>
 </div>
 
 <nav class="tabbar">
   <button data-tab="list" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="5" cy="6" r="1.6"/><circle cx="5" cy="12" r="1.6"/><circle cx="5" cy="18" r="1.6"/><path d="M10 6h10M10 12h10M10 18h10"/></svg>List</button>
   <button data-tab="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Week</button>
   <button data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h11a3 3 0 0 1 3 3V20H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11M9 8.5h6"/></svg>Recipes</button>
+  <button data-tab="reminders"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.3 12.2l2.5 2.5 4.9-5.2"/></svg>Reminders</button>
 </nav>
 
 <!-- Item editor -->
@@ -277,6 +349,45 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
   </div>
 </div></dialog>
 
+<!-- Reminder details -->
+<dialog id="remDlg"><form class="sheet" id="remForm" method="dialog">
+  <div class="sh-head"><button type="button" class="l" data-close>Cancel</button><h3>Details</h3><button class="r" type="submit">Done</button></div>
+  <div class="sh-body">
+    <div class="field"><input id="rmTitle" placeholder="Title" style="padding-top:12px;font-weight:600"><textarea id="rmNotes" placeholder="Notes" style="min-height:70px"></textarea></div>
+    <div class="field">
+      <div class="frow"><span>Date</span><input type="checkbox" id="rmHasDate"></div>
+      <div class="frow" id="rmDateRow"><span></span><input type="date" id="rmDate"></div>
+      <div class="frow"><span>Time</span><input type="checkbox" id="rmHasTime"></div>
+      <div class="frow" id="rmTimeRow"><span></span><input type="time" id="rmTime"></div>
+      <div class="frow" id="rmRepeatRow"><span>Repeat</span><select id="rmRepeat">
+        <option value="none">Never</option><option value="daily">Daily</option><option value="weekdays">Weekdays</option><option value="weekly">Weekly</option>
+        <option value="fortnightly">Fortnightly</option><option value="monthly">Monthly</option><option value="yearly">Yearly</option></select></div>
+    </div>
+    <div class="field">
+      <div class="frow"><span>Flag</span><input type="checkbox" id="rmFlag"></div>
+      <div class="frow"><span>Priority</span><select id="rmPri"><option value="0">None</option><option value="1">Low</option><option value="2">Medium</option><option value="3">High</option></select></div>
+    </div>
+    <div class="field">
+      <div class="frow"><span>List</span><select id="rmList"></select></div>
+      <div class="frow"><span>Assign to</span><select id="rmAssign"></select></div>
+    </div>
+    <div class="cap">Subtasks</div>
+    <div class="field"><div id="rmSubs"></div>
+      <div class="subrow"><span class="rcircle" style="border-style:dashed"></span><input type="text" id="rmSubNew" placeholder="Add subtask" enterkeyhint="done"></div></div>
+    <button type="button" class="btn block danger" id="rmDelete">Delete reminder</button>
+  </div>
+</form></dialog>
+
+<!-- List editor -->
+<dialog id="listDlg"><form class="sheet" id="listForm" method="dialog">
+  <div class="sh-head"><button type="button" class="l" data-close>Cancel</button><h3 id="lHead">New List</h3><button class="r" type="submit">Done</button></div>
+  <div class="sh-body">
+    <div class="field"><label>List name</label><input id="lName" required></div>
+    <div class="field"><label>Colour</label><div class="swatches" id="lColours"></div></div>
+    <button type="button" class="btn block danger" id="lDelete">Delete list</button>
+  </div>
+</form></dialog>
+
 <div id="toast"></div>
 
 <script type="module">
@@ -287,7 +398,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
   onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const APP_VERSION = '2.0';
+const APP_VERSION = '2.1';
 
 /* ================= Categories ================= */
 const HERBS = 'Herbs & Spices', OTHER = 'Other';
@@ -511,7 +622,7 @@ const STORE = 'shoppingApp.v1';
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const $ = id => document.getElementById(id);
-function fresh(){ return { items:[], recipes:[], week:DAYS.map(() => []), learned:{}, catOrder:DEFAULT_CATS.slice(), settings:{hideChecked:false} }; }
+function fresh(){ return { items:[], recipes:[], lists:[], reminders:[], week:DAYS.map(() => []), learned:{}, catOrder:DEFAULT_CATS.slice(), settings:{hideChecked:false} }; }
 function normalizeState(s){
   const f = fresh();
   s = Object.assign(f, s || {});
@@ -539,10 +650,12 @@ if (configured) {
   auth = getAuth(app);
   db = initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) });
 }
-const COLS = ['items','recipes'];
+const COLS = ['items','recipes','lists','reminders'];
+const emptySynced = () => ({ items:new Map(), recipes:new Map(), lists:new Map(), reminders:new Map(), meta:'' });
+let loaded = new Set();
 let fam = null;                 // { id, data }
 let unsubs = [];
-let synced = { items:new Map(), recipes:new Map(), meta:'' };
+let synced = emptySynced();
 let pendingName = '';
 
 function stable(v){ // JSON with sorted keys, so local and server copies compare equal
@@ -585,21 +698,21 @@ function save(){
 let renderPending = false;
 function scheduleRender(){
   const a = document.activeElement;
-  if (rerenderT || (a && a.classList && a.classList.contains('amt'))) { renderPending = true; return; }
+  if (rerenderT || remRerenderT || (a && a.classList && a.classList.contains('amt'))) { renderPending = true; return; }
   render();
 }
 document.addEventListener('focusout', () => { if (renderPending) { renderPending = false; setTimeout(render, 60); } });
 
-function detach(){ unsubs.forEach(u => u()); unsubs = []; fam = null; synced = { items:new Map(), recipes:new Map(), meta:'' }; }
+function detach(){ unsubs.forEach(u => u()); unsubs = []; fam = null; synced = emptySynced(); loaded = new Set(); }
 function attachFamily(fid){
   detach();
-  fam = { id:fid, data:null };
+  fam = { id:fid, data:null }; remView = null;
   const onErr = e => console.error(e);
   unsubs.push(onSnapshot(doc(db,'families',fid), s => { if (fam && fam.id === fid) { fam.data = s.data() || null; renderFamily(); } }, onErr));
   for (const col of COLS) unsubs.push(onSnapshot(collection(db,'families',fid,col), qs => {
     const arr = [], m = new Map();
     qs.forEach(d => { const o = d.data(); if (!o.id) o.id = d.id; arr.push(o); m.set(o.id, stable(o)); });
-    state[col] = arr; synced[col] = m; scheduleRender();
+    state[col] = arr; synced[col] = m; loaded.add(col); scheduleRender();
   }, onErr));
   unsubs.push(onSnapshot(doc(db,'families',fid,'meta','main'), s => {
     const m = s.data() || {};
@@ -628,8 +741,11 @@ async function createFamily(){
 
 /* Copy a snapshot of data into a family, skipping anything it already has. */
 async function mergeInto(fid, src){
-  const [itemsQ, recipesQ, metaS] = await Promise.all([
-    getDocs(collection(db,'families',fid,'items')), getDocs(collection(db,'families',fid,'recipes')), getDoc(doc(db,'families',fid,'meta','main'))]);
+  const [itemsQ, recipesQ, metaS, listsQ, remQ] = await Promise.all([
+    getDocs(collection(db,'families',fid,'items')), getDocs(collection(db,'families',fid,'recipes')), getDoc(doc(db,'families',fid,'meta','main')),
+    getDocs(collection(db,'families',fid,'lists')), getDocs(collection(db,'families',fid,'reminders'))]);
+  const tLists = [], tRems = new Set();
+  listsQ.forEach(d => tLists.push(d.data())); remQ.forEach(d => tRems.add(d.id));
   const tItems = [], tRecipes = [];
   itemsQ.forEach(d => tItems.push(d.data())); recipesQ.forEach(d => tRecipes.push(d.data()));
   const m = metaS.exists() ? metaS.data() : {};
@@ -644,12 +760,22 @@ async function mergeInto(fid, src){
     if (tItems.some(x => x.key === it.key)) continue;
     tItems.push(it); ops.push(['set', doc(db,'families',fid,'items',it.id), clean(it)]);
   }
+  const listMap = {};
+  for (const l of src.lists || []) {
+    const ex = tLists.find(x => x.name.toLowerCase() === l.name.toLowerCase());
+    if (ex) { listMap[l.id] = ex.id; continue; }
+    listMap[l.id] = l.id; tLists.push(l); ops.push(['set', doc(db,'families',fid,'lists',l.id), clean(l)]);
+  }
+  for (const r of src.reminders || []) {
+    if (tRems.has(r.id)) continue;
+    ops.push(['set', doc(db,'families',fid,'reminders',r.id), clean(Object.assign({}, r, { listId:listMap[r.listId] || r.listId }))]);
+  }
   (src.week || []).forEach((d, i) => d.forEach(mm => { if (ridMap[mm.rid]) week[i].push({ id:uid(), rid:ridMap[mm.rid] }); }));
   ops.push(['set', doc(db,'families',fid,'meta','main'), clean({
     week:weekToDoc(week), learned:Object.assign({}, src.learned || {}, m.learned || {}), catOrder:Array.isArray(m.catOrder) ? m.catOrder : (src.catOrder || DEFAULT_CATS.slice()) })]);
   await commitOps(ops);
 }
-const snapshotState = () => clean({ items:state.items, recipes:state.recipes, week:state.week, learned:state.learned, catOrder:state.catOrder });
+const snapshotState = () => clean({ items:state.items, recipes:state.recipes, lists:state.lists, reminders:state.reminders, week:state.week, learned:state.learned, catOrder:state.catOrder });
 
 async function deleteFamily(fid, code){ // only used for a family you are the sole member of
   const ops = [];
@@ -717,12 +843,13 @@ function toast(msg){ const t = $('toast'); t.textContent = msg; t.classList.add(
 let tab = 'list';
 document.querySelectorAll('.tabbar button').forEach(b => b.onclick = () => showTab(b.dataset.tab));
 function showTab(t){
-  tab = t;
+  const prevTab = tab; tab = t;
   document.querySelectorAll('.tabbar button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  ['list','week','recipes'].forEach(x => $('tab-'+x).hidden = x !== t);
+  if (t === 'reminders' && prevTab === 'reminders') remView = null;
+  ['list','week','recipes','reminders'].forEach(x => $('tab-'+x).hidden = x !== t);
   sel = null; render(); window.scrollTo(0,0);
 }
-function render(){ if (tab === 'list') renderList(); else if (tab === 'week') renderWeek(); else renderRecipes(); }
+function render(){ if (tab === 'list') renderList(); else if (tab === 'week') renderWeek(); else if (tab === 'reminders') renderReminders(); else renderRecipes(); }
 
 /* ================= List ================= */
 function amtSelect(it){
@@ -966,6 +1093,297 @@ $('forgetLearned').onclick = () => { if (confirm('Forget the categories you’ve
 document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); b.closest('dialog').close(); }));
 document.querySelectorAll('dialog').forEach(d => d.addEventListener('click', e => { if (e.target === d) d.close(); }));
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+/* ================= Reminders ================= */
+const LIST_COLOURS = ['#ff3b30','#ff9500','#ffcc00','#34c759','#5ac8fa','#007aff','#5856d6','#af52de','#ff2d55','#a2845e','#8e8e93'];
+const ICON = {
+  today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+  scheduled:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg>',
+  all:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13l2.5-7h11L20 13v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18z"/><path d="M4 13h4.5l1 2h5l1-2H20"/></svg>',
+  flagged:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3.5h1.8v17H5zM7.5 4.5c3-1.6 5.6 1.4 9.5 0V13c-3.9 1.4-6.5-1.6-9.5 0z"/></svg>',
+  completed:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12.5l4 4 8-9"/></svg>',
+  assigned:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.5"/><path d="M5 19.5c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>',
+  list:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="6" cy="7" r="1.2" fill="currentColor"/><circle cx="6" cy="12" r="1.2" fill="currentColor"/><circle cx="6" cy="17" r="1.2" fill="currentColor"/><path d="M10 7h8M10 12h8M10 17h8"/></svg>',
+};
+const SMART = [
+  { key:'today', name:'Today', colour:'#007aff' }, { key:'scheduled', name:'Scheduled', colour:'#ff3b30' },
+  { key:'all', name:'All', colour:'#3a3a3c' }, { key:'flagged', name:'Flagged', colour:'#ff9500' },
+  { key:'assigned', name:'Assigned to Me', colour:'#34c759' }, { key:'completed', name:'Completed', colour:'#8e8e93' },
+];
+let remView = null;                 // null = lists overview; {type:'list'|'smart', id}
+let showDone = false;
+const svgEl = html => { const t = document.createElement('template'); t.innerHTML = html; return t.content.firstChild; };
+const pad = n => String(n).padStart(2,'0');
+const dateStr = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+const todayStr = () => dateStr(new Date());
+const parseDate = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s, n) => { const d = parseDate(s); d.setDate(d.getDate() + n); return dateStr(d); };
+const listById = id => state.lists.find(l => l.id === id);
+const remById = id => state.reminders.find(r => r.id === id);
+const myUid = () => auth && auth.currentUser ? auth.currentUser.uid : null;
+const memberName = id => (fam && fam.data && fam.data.memberNames && fam.data.memberNames[id]) || 'Former member';
+const sortedLists = () => [...state.lists].sort((a,b) => (a.order || 0) - (b.order || 0) || a.name.localeCompare(b.name));
+
+function nextDate(s, rep){
+  const d = parseDate(s);
+  if (rep === 'daily') d.setDate(d.getDate()+1);
+  else if (rep === 'weekdays') { do d.setDate(d.getDate()+1); while (d.getDay() === 0 || d.getDay() === 6); }
+  else if (rep === 'weekly') d.setDate(d.getDate()+7);
+  else if (rep === 'fortnightly') d.setDate(d.getDate()+14);
+  else if (rep === 'monthly' || rep === 'yearly') {
+    const day = d.getDate(); d.setDate(1);
+    if (rep === 'monthly') d.setMonth(d.getMonth()+1); else d.setFullYear(d.getFullYear()+1);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate()));
+  }
+  return dateStr(d);
+}
+function dueLabel(r){
+  if (!r.due) return '';
+  const t = todayStr(); let txt;
+  if (r.due === t) txt = 'Today'; else if (r.due === addDays(t,1)) txt = 'Tomorrow'; else if (r.due === addDays(t,-1)) txt = 'Yesterday';
+  else {
+    const d = parseDate(r.due);
+    txt = d.toLocaleDateString('en-GB', { weekday:'short', day:'numeric', month:'short', year: d.getFullYear() !== new Date().getFullYear() ? 'numeric' : undefined });
+  }
+  return txt + (r.time ? ', ' + r.time : '');
+}
+function isOverdue(r){
+  if (r.done || !r.due) return false;
+  const t = todayStr();
+  if (r.due < t) return true;
+  if (r.due === t && r.time) { const n = new Date(); return r.time < pad(n.getHours()) + ':' + pad(n.getMinutes()); }
+  return false;
+}
+function matches(r, view){
+  if (view.type === 'list') return r.listId === view.id;
+  switch (view.id) {
+    case 'today': return !!r.due && (r.due === todayStr() || (!r.done && r.due < todayStr()));
+    case 'scheduled': return !!r.due;
+    case 'all': return true;
+    case 'flagged': return !!r.flagged;
+    case 'assigned': return r.assignee === myUid();
+    case 'completed': return !!r.done;
+  }
+  return false;
+}
+const remSort = (a,b) => (a.done - b.done) || (a.done ? (b.doneAt || 0) - (a.doneAt || 0) : 0)
+  || ((a.due || '9999') + (a.time || '99')).localeCompare((b.due || '9999') + (b.time || '99')) || (a.created || 0) - (b.created || 0);
+const countOf = view => state.reminders.filter(r => matches(r, view) && (view.id === 'completed' ? true : !r.done)).length;
+
+function ensureDefaultList(){
+  if (!fam || !loaded.has('lists') || state.lists.length) return;
+  state.lists.push({ id:'default', name:'Reminders', colour:'#007aff', order:0 }); save();
+}
+
+function renderReminders(){
+  ensureDefaultList();
+  $('remHome').hidden = !!remView; $('remListView').hidden = !remView;
+  if (remView && remView.type === 'list' && !listById(remView.id)) { remView = null; return renderReminders(); }
+  if (!remView) return renderRemHome();
+  renderRemList();
+}
+function renderRemHome(){
+  const tiles = $('remTiles'); tiles.innerHTML = '';
+  for (const sm of SMART) {
+    const ic = el('span', {class:'ic', style:`background:${sm.colour}`}); ic.append(svgEl(ICON[sm.key]));
+    tiles.append(el('button', {class:'tile', onclick:() => { remView = {type:'smart', id:sm.key}; showDone = false; renderReminders(); window.scrollTo(0,0); }},
+      ic, el('span', {class:'ct'}, sm.key === 'completed' ? '' : String(countOf({type:'smart', id:sm.key}))), el('span', {class:'tn'}, sm.name)));
+  }
+  const box = $('remLists'); box.innerHTML = '';
+  for (const l of sortedLists()) {
+    const ic = el('span', {class:'ic', style:`background:${l.colour}`}); ic.append(svgEl(ICON.list));
+    box.append(el('div', {class:'lrow', onclick:() => { remView = {type:'list', id:l.id}; showDone = false; renderReminders(); window.scrollTo(0,0); }},
+      ic, el('span', {class:'ln'}, l.name), el('span', {class:'lc'}, String(countOf({type:'list', id:l.id}))), el('span', {class:'chev'}, '›')));
+  }
+  if (!state.lists.length) box.append(el('div', {class:'empty', style:'padding:16px'}, 'Loading…'));
+}
+
+let remRerenderT = null;
+function remRow(r, showList){
+  const list = listById(r.listId), c = list ? list.colour : '#8e8e93';
+  const meta = el('div', {class:'rmeta'});
+  if (r.due) meta.append(el('span', {class: isOverdue(r) ? 'over' : ''}, dueLabel(r) + (r.repeat && r.repeat !== 'none' ? ' ↻' : '')));
+  if (showList && list) meta.append(el('span', {style:`color:${c}`}, list.name));
+  if (r.assignee) meta.append(el('span', {}, '👤 ' + memberName(r.assignee)));
+  if (r.subtasks && r.subtasks.length) meta.append(el('span', {}, `☑︎ ${r.subtasks.filter(x => x.done).length}/${r.subtasks.length}`));
+  const title = el('div', {class:'rt'});
+  if (r.priority) title.append(el('span', {class:'pri'}, '!'.repeat(r.priority)));
+  title.append(r.title || 'New Reminder');
+  const row = el('div', {class:'rem' + (r.done ? ' done' : ''), style:`--c:${c}`},
+    el('button', {class:'rcircle', 'aria-label': r.done ? 'Mark as not done' : 'Mark as done', onclick:() => {
+      const msg = toggleDone(r.id); row.classList.toggle('done'); if (msg) toast(msg);
+      clearTimeout(remRerenderT); remRerenderT = setTimeout(() => { remRerenderT = null; renderPending = false; renderReminders(); }, 650);
+    }}),
+    el('div', {class:'rb', onclick:() => openRem(r.id)}, title, r.notes ? el('div', {class:'rn'}, r.notes) : null, meta.childNodes.length ? meta : null),
+    r.flagged ? (() => { const f = el('span', {class:'fl'}); f.append(svgEl(ICON.flagged)); return f; })() : null);
+  return row;
+}
+function toggleDone(id){
+  const r = remById(id); if (!r) return;
+  if (!r.done && r.repeat && r.repeat !== 'none' && r.due) {
+    // repeating: keep a completed copy, move this one to the next date
+    state.reminders.push(Object.assign(clean(r), { id:uid(), done:true, doneAt:Date.now(), repeat:'none' }));
+    r.due = nextDate(r.due, r.repeat);
+    (r.subtasks || []).forEach(x => x.done = false);
+    save(); return 'Next: ' + dueLabel(r);
+  }
+  r.done = !r.done; r.doneAt = r.done ? Date.now() : null; save();
+}
+function groupsFor(view, rems){
+  const byList = () => sortedLists().map(l => ({ title:l.name, colour:l.colour, items:rems.filter(r => r.listId === l.id) }));
+  if (view.type === 'list') return [{ items:rems }];
+  if (view.id === 'today') return [{ title:'Overdue', items:rems.filter(r => r.due < todayStr()) }, { title:'Today', items:rems.filter(r => r.due === todayStr()) }];
+  if (view.id === 'scheduled') {
+    const out = [{ title:'Overdue', items:rems.filter(r => !r.done && r.due < todayStr()) }];
+    const dates = [...new Set(rems.filter(r => r.done || r.due >= todayStr()).map(r => r.due))].sort();
+    for (const d of dates) out.push({ title:dueLabel({due:d}), items:rems.filter(r => r.due === d && (r.done || r.due >= todayStr())) });
+    return out;
+  }
+  return byList();
+}
+function renderRemList(){
+  const view = remView;
+  const list = view.type === 'list' ? listById(view.id) : null;
+  const sm = SMART.find(x => x.key === view.id);
+  $('remListTitle').textContent = list ? list.name : sm.name;
+  $('remListTitle').style.color = list ? list.colour : sm.colour;
+  $('remEditList').hidden = !list;
+  $('remToggleDone').hidden = view.id === 'completed';
+  $('remToggleDone').textContent = showDone ? 'Hide Completed' : 'Show Completed';
+  $('remQuick').hidden = view.id === 'completed';
+  const incDone = showDone || view.id === 'completed';
+  const rems = state.reminders.filter(r => matches(r, view) && (incDone || !r.done)).sort(remSort);
+  const body = $('remListBody'); body.innerHTML = '';
+  let any = false;
+  for (const g of groupsFor(view, rems)) {
+    if (!g.items.length) continue;
+    any = true;
+    if (g.title) body.append(el('div', {class:'grp-h sub', style: g.colour ? `color:${g.colour}` : ''}, g.title));
+    const card = el('div', {class:'card'});
+    g.items.forEach(r => card.append(remRow(r, view.type !== 'list')));
+    body.append(card);
+  }
+  if (!any) body.append(el('div', {class:'empty'}, view.id === 'completed' ? 'No completed reminders.' : 'No Reminders'));
+  const done = state.reminders.filter(r => matches(r, view) && r.done).length;
+  if (!incDone && done) body.append(el('div', {class:'hint', style:'text-align:center;margin-top:10px'}, `${done} completed`));
+}
+$('remBack').onclick = () => { remView = null; renderReminders(); };
+$('remToggleDone').onclick = () => { showDone = !showDone; renderRemList(); };
+$('remSettingsBtn').onclick = () => $('settingsBtn').click();
+
+/* quick add */
+function newReminder(title){
+  const v = remView || {type:'smart', id:'all'};
+  const firstList = sortedLists()[0];
+  const r = { id:uid(), title, notes:'', listId: v.type === 'list' ? v.id : (firstList ? firstList.id : 'default'),
+    due:null, time:null, repeat:'none', flagged:false, priority:0, assignee:null, subtasks:[], done:false, doneAt:null, created:Date.now() };
+  if (v.id === 'today' || v.id === 'scheduled') r.due = todayStr();
+  if (v.id === 'flagged') r.flagged = true;
+  if (v.id === 'assigned') r.assignee = myUid();
+  return r;
+}
+$('remQuick').addEventListener('submit', e => {
+  e.preventDefault();
+  const t = $('remQuickInput').value.trim(); if (!t) return;
+  state.reminders.push(newReminder(t)); save(); $('remQuickInput').value = ''; renderRemList();
+});
+
+/* details sheet */
+let remDraft = null, remIsNew = false;
+function openRem(id){
+  const r = remById(id); if (!r) return;
+  remDraft = clean(r); remIsNew = false;
+  fillRemSheet(); $('remDlg').showModal();
+}
+function fillRemSheet(){
+  const r = remDraft;
+  $('rmTitle').value = r.title || ''; $('rmNotes').value = r.notes || '';
+  $('rmHasDate').checked = !!r.due; $('rmDate').value = r.due || todayStr();
+  $('rmHasTime').checked = !!r.time; $('rmTime').value = r.time || '09:00';
+  $('rmRepeat').value = r.repeat || 'none'; $('rmFlag').checked = !!r.flagged; $('rmPri').value = String(r.priority || 0);
+  $('rmList').innerHTML = ''; sortedLists().forEach(l => $('rmList').append(el('option', {value:l.id}, l.name)));
+  $('rmList').value = r.listId;
+  $('rmAssign').innerHTML = ''; $('rmAssign').append(el('option', {value:''}, 'Nobody'));
+  const members = (fam && fam.data && fam.data.members) || [];
+  members.forEach(m => $('rmAssign').append(el('option', {value:m}, m === myUid() ? memberName(m) + ' (me)' : memberName(m))));
+  if (r.assignee && !members.includes(r.assignee)) $('rmAssign').append(el('option', {value:r.assignee}, memberName(r.assignee)));
+  $('rmAssign').value = r.assignee || '';
+  syncDateRows(); renderSubs();
+}
+function syncDateRows(){
+  const hasD = $('rmHasDate').checked;
+  $('rmDateRow').hidden = !hasD; $('rmRepeatRow').hidden = !hasD;
+  if (!hasD) $('rmHasTime').checked = false;
+  $('rmTimeRow').hidden = !$('rmHasTime').checked;
+}
+$('rmHasDate').onchange = syncDateRows;
+$('rmHasTime').onchange = () => { if ($('rmHasTime').checked) $('rmHasDate').checked = true; syncDateRows(); };
+function renderSubs(){
+  const box = $('rmSubs'); box.innerHTML = '';
+  (remDraft.subtasks || []).forEach((st, i) => {
+    const inp = el('input', {type:'text', value:st.title}); inp.oninput = () => st.title = inp.value;
+    box.append(el('div', {class:'subrow' + (st.done ? ' done' : '')},
+      el('button', {type:'button', class:'rcircle', onclick:() => { st.done = !st.done; renderSubs(); }}), inp,
+      el('button', {type:'button', class:'x', 'aria-label':'Remove subtask', onclick:() => { remDraft.subtasks.splice(i,1); renderSubs(); }}, '×')));
+  });
+}
+function addSubFromInput(){
+  const t = $('rmSubNew').value.trim(); if (!t) return false;
+  (remDraft.subtasks = remDraft.subtasks || []).push({ id:uid(), title:t, done:false });
+  $('rmSubNew').value = ''; renderSubs(); return true;
+}
+$('rmSubNew').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addSubFromInput(); } });
+$('remForm').addEventListener('submit', e => {
+  e.preventDefault();
+  addSubFromInput();
+  const r = remDraft;
+  r.title = $('rmTitle').value.trim() || 'New Reminder'; r.notes = $('rmNotes').value.trim();
+  r.due = $('rmHasDate').checked ? ($('rmDate').value || todayStr()) : null;
+  r.time = r.due && $('rmHasTime').checked ? ($('rmTime').value || '09:00') : null;
+  r.repeat = r.due ? $('rmRepeat').value : 'none';
+  r.flagged = $('rmFlag').checked; r.priority = +$('rmPri').value;
+  r.listId = $('rmList').value || r.listId; r.assignee = $('rmAssign').value || null;
+  r.subtasks = (r.subtasks || []).filter(x => x.title.trim());
+  const i = state.reminders.findIndex(x => x.id === r.id);
+  if (i > -1) state.reminders[i] = r; else state.reminders.push(r);
+  save(); $('remDlg').close(); renderReminders();
+});
+$('rmDelete').onclick = () => {
+  state.reminders = state.reminders.filter(x => x.id !== remDraft.id);
+  save(); $('remDlg').close(); renderReminders(); toast('Reminder deleted');
+};
+
+/* list sheet */
+let listDraft = null;
+function openList(id){
+  const l = id ? listById(id) : null;
+  listDraft = l ? clean(l) : { id:uid(), name:'', colour:LIST_COLOURS[5], order:Date.now() };
+  $('lHead').textContent = l ? 'Edit List' : 'New List'; $('lName').value = listDraft.name;
+  $('lDelete').hidden = !l || state.lists.length <= 1;
+  renderSwatches(); $('listDlg').showModal();
+}
+function renderSwatches(){
+  const box = $('lColours'); box.innerHTML = '';
+  LIST_COLOURS.forEach(c => box.append(el('button', {type:'button', class:'sw' + (listDraft.colour === c ? ' on' : ''), style:`background:${c};--c:${c}`,
+    'aria-label':'Colour', onclick:() => { listDraft.colour = c; renderSwatches(); }})));
+}
+$('addListBtn').onclick = () => openList(null);
+$('remEditList').onclick = () => remView && remView.type === 'list' && openList(remView.id);
+$('listForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('lName').value.trim(); if (!name) return;
+  listDraft.name = name;
+  const i = state.lists.findIndex(x => x.id === listDraft.id);
+  if (i > -1) state.lists[i] = listDraft; else state.lists.push(listDraft);
+  save(); $('listDlg').close(); renderReminders();
+});
+$('lDelete').onclick = () => {
+  const n = state.reminders.filter(r => r.listId === listDraft.id).length;
+  if (!confirm(`Delete “${listDraft.name}”` + (n ? ` and its ${n} reminder${n > 1 ? 's' : ''}?` : '?'))) return;
+  state.reminders = state.reminders.filter(r => r.listId !== listDraft.id);
+  state.lists = state.lists.filter(l => l.id !== listDraft.id);
+  remView = null; save(); $('listDlg').close(); renderReminders();
+};
 
 /* ================= Family settings ================= */
 function renderFamily(){
