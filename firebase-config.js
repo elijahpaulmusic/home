@@ -1,6 +1,6 @@
 // Paste the values from Firebase console → Project settings → Your apps → Web app (SDK setup and configuration → Config).
 // These values are not secret: they identify your project. Your data is protected by the Firestore security rules.
-const firebaseConfig = {
+export const firebaseConfig = {
   apiKey: "AIzaSyArGSYNpnMMJMa3KKafKsO9dvyyppiZtcg",
   authDomain: "home-family-a3074.firebaseapp.com",
   projectId: "home-family-a3074",
