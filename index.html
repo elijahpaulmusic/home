@@ -48,8 +48,23 @@ button{cursor:pointer}
 
 /* list */
 .section{margin-bottom:18px}
-.section h2{margin:0 0 6px 4px;font-size:15px;font-weight:700;color:var(--accent);display:flex;gap:6px;align-items:baseline}
-.section h2 .n{color:var(--muted);font-weight:500;font-size:13px}
+.section h2{margin:0 0 6px;font-size:15px;font-weight:700}
+.cathead{width:100%;border:0;background:transparent;color:var(--accent);font:inherit;font-weight:700;display:flex;gap:6px;align-items:center;padding:4px 4px;text-align:left}
+.cathead .chev{display:inline-block;width:14px;font-size:11px;transition:transform .15s;transform:rotate(90deg)}
+.section.collapsed .cathead .chev{transform:rotate(0deg)}
+.section.collapsed .card{display:none}
+.section.collapsed{margin-bottom:8px}
+.cathead .n{color:var(--muted);font-weight:500;font-size:13px}
+.modebar{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:12px;padding:8px 14px;margin:-4px 0 14px}
+.modebar .ml{font-weight:600}
+.modebar .ms{color:var(--muted);font-size:13px;display:block;font-weight:400}
+.switch{position:relative;display:inline-block;width:51px;height:31px;flex:none}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:1}
+.switch .track{position:absolute;inset:0;border-radius:31px;background:#e9e9eb;transition:background .2s}
+@media (prefers-color-scheme: dark){.switch .track{background:#39393d}}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.2);transition:transform .2s}
+.switch input:checked + .track{background:#34c759}
+.switch input:checked + .track::after{transform:translateX(20px)}
 .card{background:var(--card);border-radius:12px;overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:0 12px;min-height:48px;border-bottom:.5px solid var(--sep)}
 .row:last-child{border-bottom:0}
@@ -226,6 +241,8 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
       <button class="btn primary" type="submit">Add</button>
     </form>
     <datalist id="itemNames"></datalist>
+    <div class="modebar"><span class="ml">Shopping Mode<span class="ms" id="shopModeSub">Ticked items are shown</span></span>
+      <label class="switch"><input type="checkbox" id="shopMode" aria-label="Shopping Mode"><span class="track"></span></label></div>
     <div id="listBody"></div>
   </section>
 
@@ -333,7 +350,6 @@ dialog::backdrop{background:rgba(0,0,0,.4)}
     </div>
     <button class="btn block danger" id="leaveBtn" type="button" style="margin-bottom:14px">Leave family</button>
 
-    <div class="field"><div class="toggle"><span>Hide checked items</span><input type="checkbox" id="optHide"></div></div>
     <div class="cap">Category order (match your supermarket’s layout)</div>
     <div class="card corder" id="catOrder" style="margin-bottom:14px"></div>
     <div class="actions">
@@ -398,7 +414,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
   onSnapshot, writeBatch, arrayUnion, arrayRemove, deleteField } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
-const APP_VERSION = '2.1';
+const APP_VERSION = '2.2';
 
 /* ================= Categories ================= */
 const HERBS = 'Herbs & Spices', OTHER = 'Other';
@@ -622,11 +638,11 @@ const STORE = 'shoppingApp.v1';
 const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
 const $ = id => document.getElementById(id);
-function fresh(){ return { items:[], recipes:[], lists:[], reminders:[], week:DAYS.map(() => []), learned:{}, catOrder:DEFAULT_CATS.slice(), settings:{hideChecked:false} }; }
+function fresh(){ return { items:[], recipes:[], lists:[], reminders:[], week:DAYS.map(() => []), learned:{}, catOrder:DEFAULT_CATS.slice(), settings:{hideChecked:false, collapsed:{}} }; }
 function normalizeState(s){
   const f = fresh();
   s = Object.assign(f, s || {});
-  s.settings = Object.assign({hideChecked:false}, s.settings);
+  s.settings = Object.assign({hideChecked:false, collapsed:{}}, s.settings);
   if (!Array.isArray(s.week) || s.week.length !== 7) s.week = DAYS.map(() => []);
   for (const c of DEFAULT_CATS) if (!s.catOrder.includes(c)) s.catOrder.splice(s.catOrder.length - (s.catOrder.includes(OTHER) ? 1 : 0), 0, c);
   return s;
@@ -865,7 +881,7 @@ function renderList(){
   const body = $('listBody'); body.innerHTML = '';
   $('itemNames').innerHTML = '';
   state.items.forEach(i => $('itemNames').append(el('option', {value:i.name})));
-  const hide = state.settings.hideChecked;
+  const hide = state.settings.hideChecked; syncShopMode();
   let shown = 0;
   for (const cat of state.catOrder) {
     let items = state.items.filter(i => (state.catOrder.includes(i.cat) ? i.cat : OTHER) === cat);
@@ -886,7 +902,14 @@ function renderList(){
         it.mtype !== 'none' ? amtSelect(it) : null);
       card.append(row); shown++;
     }
-    body.append(el('div', {class:'section'}, el('h2', {}, cat, el('span', {class:'n'}, need ? String(need) : '✓')), card));
+    const collapsed = !!(state.settings.collapsed || {})[cat];
+    const sec = el('div', {class:'section' + (collapsed ? ' collapsed' : '')},
+      el('h2', {}, el('button', {class:'cathead', 'aria-expanded': String(!collapsed), onclick:() => {
+        const c = state.settings.collapsed = state.settings.collapsed || {};
+        if (c[cat]) delete c[cat]; else c[cat] = true;
+        sec.classList.toggle('collapsed', !!c[cat]); save();
+      }}, el('span', {class:'chev'}, '▶\uFE0E'), cat, el('span', {class:'n'}, need ? String(need) : '✓'))), card);
+    body.append(sec);
   }
   if (!shown) body.append(el('div', {class:'empty'}, state.items.length ? 'Everything is checked off. 🎉' : 'Your list is empty. Add an item above, or add recipes from the Week tab.'));
 }
@@ -1057,8 +1080,9 @@ $('doImport').onclick = () => {
 };
 
 /* ================= Settings ================= */
-$('settingsBtn').onclick = () => { renderFamily(); renderCatOrder(); $('optHide').checked = state.settings.hideChecked; $('ver').textContent = 'Version ' + APP_VERSION; $('settingsDlg').showModal(); };
-$('optHide').onchange = () => { state.settings.hideChecked = $('optHide').checked; save(); renderList(); };
+$('settingsBtn').onclick = () => { renderFamily(); renderCatOrder(); $('ver').textContent = 'Version ' + APP_VERSION; $('settingsDlg').showModal(); };
+function syncShopMode(){ $('shopMode').checked = !!state.settings.hideChecked; $('shopModeSub').textContent = state.settings.hideChecked ? 'Ticked items are hidden' : 'Ticked items are shown'; }
+$('shopMode').onchange = () => { state.settings.hideChecked = $('shopMode').checked; syncShopMode(); save(); renderList(); };
 function renderCatOrder(){
   const box = $('catOrder'); box.innerHTML = '';
   state.catOrder.forEach((c, i) => {
